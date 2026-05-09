@@ -1,0 +1,203 @@
+import { useState, useEffect } from "react";
+import { Link } from "wouter";
+import { Menu, ShoppingBag, Bell, User, Moon, Sun, X } from "lucide-react";
+import { useTheme } from "next-themes";
+import { Button } from "@/components/ui/button";
+import { useGetCart } from "@workspace/api-client-react";
+import { Badge } from "@/components/ui/badge";
+import { SiFacebook, SiInstagram, SiYoutube, SiWhatsapp } from "react-icons/si";
+
+export function Layout({ children }: { children: React.ReactNode }) {
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { theme, setTheme } = useTheme();
+  
+  const { data: cartItems } = useGetCart();
+  const cartCount = cartItems?.reduce((acc, item) => acc + item.quantity, 0) || 0;
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 20);
+    };
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  const navLinks = [
+    { name: "Home", href: "/" },
+    { name: "Order", href: "/order" },
+    { name: "Customisation", href: "/customisation" },
+    { name: "Category", href: "/category" },
+    { name: "Offers", href: "/offers" },
+    { name: "Rewards", href: "/rewards" },
+  ];
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <header
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+          isScrolled
+            ? "bg-background/80 backdrop-blur-md shadow-sm"
+            : "bg-background"
+        }`}
+      >
+        <div className="container mx-auto px-4 h-20 flex items-center justify-between">
+          <div className="flex items-center">
+            <button
+              onClick={() => setIsMobileMenuOpen(true)}
+              className="p-2 -ml-2 text-foreground hover:text-primary transition-colors md:hidden"
+              data-testid="button-mobile-menu"
+            >
+              <Menu className="w-6 h-6" />
+            </button>
+            
+            <nav className="hidden md:flex items-center gap-6">
+              {navLinks.slice(0, 3).map((link) => (
+                <Link key={link.name} href={link.href} className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
+                  {link.name}
+                </Link>
+              ))}
+            </nav>
+          </div>
+
+          <Link href="/" className="absolute left-1/2 -translate-x-1/2 font-serif text-3xl font-bold tracking-tight text-primary">
+            Engriva
+          </Link>
+
+          <div className="flex items-center gap-2 sm:gap-4">
+            <button
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              className="p-2 text-foreground hover:text-primary transition-colors hidden sm:block"
+              data-testid="button-theme-toggle"
+            >
+              {theme === "dark" ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+            </button>
+            
+            <button className="p-2 text-foreground hover:text-primary transition-colors hidden sm:block">
+              <Bell className="w-5 h-5" />
+            </button>
+            
+            <Link href="/login" className="p-2 text-foreground hover:text-primary transition-colors">
+              <User className="w-5 h-5" />
+            </Link>
+            
+            <button className="p-2 text-foreground hover:text-primary transition-colors relative" data-testid="button-cart">
+              <ShoppingBag className="w-5 h-5" />
+              {cartCount > 0 && (
+                <Badge className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 rounded-full bg-primary text-primary-foreground text-xs font-bold border-2 border-background">
+                  {cartCount}
+                </Badge>
+              )}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Menu Overlay */}
+      {isMobileMenuOpen && (
+        <div className="fixed inset-0 z-[60] bg-background/80 backdrop-blur-sm md:hidden">
+          <div className="fixed inset-y-0 left-0 w-[280px] bg-card border-r border-border p-6 shadow-xl flex flex-col animate-in slide-in-from-left">
+            <div className="flex items-center justify-between mb-8">
+              <span className="font-serif text-2xl font-bold text-primary">Engriva</span>
+              <button
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="p-2 text-foreground hover:text-primary transition-colors"
+                data-testid="button-close-menu"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <nav className="flex flex-col gap-4">
+              {navLinks.map((link) => (
+                <Link
+                  key={link.name}
+                  href={link.href}
+                  className="text-lg font-medium text-foreground hover:text-primary transition-colors"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  {link.name}
+                </Link>
+              ))}
+            </nav>
+            
+            <div className="mt-auto pt-8 border-t border-border flex items-center justify-between">
+              <span className="font-medium">Theme</span>
+              <button
+                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+                className="p-2 bg-secondary rounded-full text-foreground"
+              >
+                {theme === "dark" ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <main className="flex-1 pt-20">
+        {children}
+      </main>
+
+      <footer className="bg-secondary/50 pt-16 pb-8 border-t border-border mt-20">
+        <div className="container mx-auto px-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
+            <div className="space-y-4">
+              <h3 className="font-serif text-2xl font-bold text-primary">Engriva</h3>
+              <p className="text-muted-foreground leading-relaxed text-sm">
+                At Engriva, we focus on delivering quality products with excellent customer experience, secure service, and affordable pricing to help customers get the best value.
+              </p>
+            </div>
+            
+            <div>
+              <h4 className="font-bold text-lg mb-4">Shop</h4>
+              <ul className="space-y-2">
+                {["Wall craft", "Ceiling lights", "Toys", "Jewellery", "Keychain", "Table decor", "Premium art", "Customise art"].map((item) => (
+                  <li key={item}>
+                    <Link href={`/category/${item.toLowerCase().replace(" ", "-")}`} className="text-muted-foreground hover:text-primary transition-colors text-sm">
+                      {item}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            
+            <div>
+              <h4 className="font-bold text-lg mb-4">Support</h4>
+              <ul className="space-y-2">
+                {["Terms and Conditions", "Privacy Policy", "Contact Us", "FAQ"].map((item) => (
+                  <li key={item}>
+                    <Link href={`/support/${item.toLowerCase().replace(/ /g, "-")}`} className="text-muted-foreground hover:text-primary transition-colors text-sm">
+                      {item}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            
+            <div>
+              <h4 className="font-bold text-lg mb-4">Follow Us</h4>
+              <div className="flex gap-4">
+                <a href="#" className="w-10 h-10 rounded-full bg-background flex items-center justify-center text-foreground hover:bg-primary hover:text-primary-foreground transition-all shadow-sm">
+                  <SiFacebook className="w-5 h-5" />
+                </a>
+                <a href="#" className="w-10 h-10 rounded-full bg-background flex items-center justify-center text-foreground hover:bg-primary hover:text-primary-foreground transition-all shadow-sm">
+                  <SiInstagram className="w-5 h-5" />
+                </a>
+                <a href="#" className="w-10 h-10 rounded-full bg-background flex items-center justify-center text-foreground hover:bg-primary hover:text-primary-foreground transition-all shadow-sm">
+                  <SiYoutube className="w-5 h-5" />
+                </a>
+                <a href="#" className="w-10 h-10 rounded-full bg-background flex items-center justify-center text-foreground hover:bg-primary hover:text-primary-foreground transition-all shadow-sm">
+                  <SiWhatsapp className="w-5 h-5" />
+                </a>
+              </div>
+            </div>
+          </div>
+          
+          <div className="pt-8 border-t border-border/50 text-center text-sm text-muted-foreground">
+            <p>&copy; {new Date().getFullYear()} Engriva. All rights reserved.</p>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

@@ -1,0 +1,56 @@
+I have uploaded a ZIP file containing my existing website's code. Please extract it and completely revamp the website into a fully working, user-friendly e-commerce platform for my brand named "Engriva". 
+
+Please implement the following updates and structure, keeping the design modern and responsive:
+
+**Global Theme & Features:**
+- Implement a Dark and Light mode toggle switch.
+- Ensure the entire website is fully responsive, mobile-friendly, and offers an excellent User Experience (UX).
+
+**1. Header Bar:**
+- **Left Side:** A hamburger menu icon (three dots/lines). When clicked, it should open a vertical navigation sidebar with the following options: Home, Order, Customisation, Category, Offers, Rewards.
+- **Center:** Brand Logo with the website name "Engriva" displayed exactly below the logo.
+- **Right Side:** Three icons: Add to Cart (🛒), Notification (🔔), and Login (👤).
+- **Below Header (Hero Section):** Display two prominent call-to-action (CTA) buttons side-by-side: "Explore Collection" and "Customisation".
+
+**2. Session 2: Discover Our Crafts (Categories):**
+- Create a category grid displaying the following items:
+  (1) Wall craft (2) Ceiling lights (3) Toys (4) Jewellery (5) Keychain (6) Table decor (7) Premium art (8) Customise art.
+- Add an "All" button at the end or below the grid to view all categories.
+
+**3. Session 3: Products Grid:**
+- Create a product grid with image placeholders/photos for the following products:
+  (1) Mandala art (2) Ceiling lamp art (engraved) (3) Bullet toy art (4) Earring art (5) Chibi anime Keychain (6) Tree (3D animation) (7) Premium art (8) Coming soon.
+- Add an "All" button at the end to view all products.
+
+**4. Session 4: Offers and Discounts:**
+- Heading: "Offers and Discount".
+- Create a grid for discount cards. Important: The discount percentage (e.g., 20% OFF) must be clearly displayed in the top-left corner of each grid item.
+
+**5. Session 5: Review and Experience:**
+- Heading: "Review and Experience".
+- Create 3 review grids/cards. Each card must include:
+  (1) Profile picture and Customer Name
+  (2) Star Rating (out of 5)
+  (3) Customer Review text
+  (4) Location: City and State.
+
+**6. Session 6: Website Features:**
+- Create 3 feature grids highlighting why customers should choose us:
+  (1) High Quality (with detailed description)
+  (2) Fast Service (with detailed description)
+  (3) Secure Delivery (with detailed description)
+
+**7. Session 7: Footer (4 Columns from Left to Right):**
+- **Column 1:** Brand Logo, Website Name ("Engriva"), and the following bio: "At Engriva, we focus on delivering quality products with excellent customer experience, secure service, and affordable pricing to help customers get the best value."
+- **Column 2 (Title: Shop):** Links for -> Wall craft, Ceiling lights, Toys, Jewellery, Keychain, Table decor, Premium art, Customise art.
+- **Column 3 (Title: Support):** Links for -> Terms and Conditions, Privacy Policy, Contact Us, FAQ.
+- **Column 4 (Title: Social Media):** Links/Icons for -> Facebook, Instagram, YouTube, WhatsApp.
+
+**8. Login/Registration Page:**
+- Create a functional/UI-ready authentication page that includes:
+  - Google Login button
+  - Facebook Login button
+  - Manual Email/Password Registration form
+  - Manual Email/Password Login form
+
+Please modify the existing files from the ZIP where applicable and generate any missing HTML, CSS, and JavaScript files to fulfill these requirements. Use modern CSS (like Tailwind or standard CSS Flexbox/Grid) for styling. Provide the final updated code.
