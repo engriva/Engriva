@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Link } from "wouter";
 import {
   useGetStoreSummary,
@@ -14,11 +14,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import {
   LayoutDashboard,
   Package,
@@ -40,40 +35,42 @@ import {
 import { useTheme } from "next-themes";
 import { Moon, Sun } from "lucide-react";
 
-const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
-
-const loginSchema = z.object({
-  email: z.string().email("Enter a valid email"),
-  password: z.string().min(1, "Password is required"),
-});
-type LoginForm = z.infer<typeof loginSchema>;
+const API = "/api";
 
 function AdminLogin({ onLogin }: { onLogin: (token: string, email: string) => void }) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
   const { theme, setTheme } = useTheme();
 
-  const form = useForm<LoginForm>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", password: "" },
-  });
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const email = emailRef.current?.value?.trim() ?? "";
+    const password = passwordRef.current?.value ?? "";
 
-  const onSubmit = async (values: LoginForm) => {
+    if (!email) { setError("Please enter your email address."); return; }
+    if (!password) { setError("Please enter your password."); return; }
+
     setError(null);
+    setLoading(true);
     try {
-      const res = await fetch(`${BASE}/api/admin/login`, {
+      const res = await fetch(`${API}/admin/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: values.email, password: values.password }),
+        body: JSON.stringify({ email, password }),
       });
-      const data = await res.json();
+      const data = await res.json() as { token?: string; email?: string; error?: string };
       if (!res.ok) {
-        setError(data.error ?? "Login failed");
+        setError(data.error ?? "Invalid email or password.");
+        setLoading(false);
         return;
       }
-      onLogin(data.token, data.email);
+      onLogin(data.token!, data.email!);
     } catch {
-      setError("Network error. Please try again.");
+      setError("Could not reach server. Please check your connection.");
+      setLoading(false);
     }
   };
 
@@ -83,6 +80,7 @@ function AdminLogin({ onLogin }: { onLogin: (token: string, email: string) => vo
         onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
         className="absolute top-4 right-4 p-2 text-muted-foreground hover:text-primary transition-colors"
         data-testid="button-login-theme-toggle"
+        type="button"
       >
         {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
       </button>
@@ -99,70 +97,56 @@ function AdminLogin({ onLogin }: { onLogin: (token: string, email: string) => vo
 
         <Card className="border border-border shadow-sm">
           <CardContent className="pt-6">
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Email</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="email"
-                          placeholder="admin@example.com"
-                          data-testid="input-admin-email"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Password</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <Input
-                            type={showPassword ? "text" : "password"}
-                            placeholder="••••••••"
-                            data-testid="input-admin-password"
-                            {...field}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowPassword((v) => !v)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                          >
-                            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                          </button>
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {error && (
-                  <p className="text-sm text-destructive bg-destructive/10 px-3 py-2 rounded-lg" data-testid="text-login-error">
-                    {error}
-                  </p>
-                )}
-
-                <Button
-                  type="submit"
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+              <div className="space-y-1.5">
+                <label htmlFor="admin-email" className="text-sm font-medium text-foreground">Email</label>
+                <Input
+                  id="admin-email"
+                  ref={emailRef}
+                  type="email"
+                  placeholder="your@email.com"
+                  autoComplete="email"
+                  data-testid="input-admin-email"
                   className="w-full"
-                  disabled={form.formState.isSubmitting}
-                  data-testid="button-admin-login"
-                >
-                  {form.formState.isSubmitting ? "Signing in…" : "Sign In"}
-                </Button>
-              </form>
-            </Form>
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="admin-password" className="text-sm font-medium text-foreground">Password</label>
+                <div className="relative">
+                  <Input
+                    id="admin-password"
+                    ref={passwordRef}
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Enter your password"
+                    autoComplete="current-password"
+                    data-testid="input-admin-password"
+                    className="w-full pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              {error && (
+                <div className="flex items-start gap-2 text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 px-3 py-2.5 rounded-lg" data-testid="text-login-error">
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={loading}
+                data-testid="button-admin-login"
+              >
+                {loading ? "Signing in…" : "Sign In"}
+              </Button>
+            </form>
           </CardContent>
         </Card>
 
@@ -573,7 +557,7 @@ export default function Admin() {
   const handleLogout = useCallback(async () => {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
-      await fetch(`${BASE}/api/admin/logout`, {
+      await fetch(`${API}/admin/logout`, {
         method: "POST",
         headers: { Authorization: `Bearer ${stored}` },
       }).catch(() => {});
@@ -589,7 +573,7 @@ export default function Admin() {
       setVerifying(false);
       return;
     }
-    fetch(`${BASE}/api/admin/verify`, {
+    fetch(`${API}/admin/verify`, {
       headers: { Authorization: `Bearer ${stored}` },
     })
       .then((r) => r.json())
