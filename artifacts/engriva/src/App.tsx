@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import Login from "@/pages/login";
+import Admin from "@/pages/admin";
 import { Layout } from "@/components/layout";
 import { ThemeProvider } from "@/components/theme-provider";
 
@@ -20,6 +21,9 @@ function Router() {
       </Route>
       <Route path="/login">
         <Login />
+      </Route>
+      <Route path="/admin">
+        <Admin />
       </Route>
       <Route>
         <Layout>
