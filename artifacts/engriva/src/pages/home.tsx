@@ -12,6 +12,41 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Star, ShieldCheck, Zap, Truck, Plus } from "lucide-react";
 import { motion } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
+import imgPremiumArt from "@assets/Premium_art_1779295522520.jpeg";
+import imgTableDecor from "@assets/Table_decor_1779295522521.jpeg";
+import imgCustomiseArt from "@assets/Customise_art_1779295522522.jpeg";
+import imgToys from "@assets/Toys_1779295522523.jpeg";
+import imgJewellery from "@assets/Jwellry_1779295522524.jpeg";
+import imgKeychain from "@assets/Keychain_1779295522524.jpeg";
+import imgCeilingLights from "@assets/Ceiling_lights_1779295522525.png";
+import imgWallCraft from "@assets/Wall_craft_1779295556561.png";
+
+const CATEGORY_IMAGES: Record<string, string> = {
+  "wall art": imgWallCraft,
+  "wall craft": imgWallCraft,
+  "ceiling lights": imgCeilingLights,
+  "ceiling light": imgCeilingLights,
+  "toys": imgToys,
+  "toy": imgToys,
+  "jewellery": imgJewellery,
+  "jewelry": imgJewellery,
+  "keychain": imgKeychain,
+  "key chain": imgKeychain,
+  "table decor": imgTableDecor,
+  "table decoration": imgTableDecor,
+  "premium art": imgPremiumArt,
+  "customise art": imgCustomiseArt,
+  "custom art": imgCustomiseArt,
+  "customization": imgCustomiseArt,
+};
+
+function getCategoryImage(name: string): string {
+  const key = name.toLowerCase().trim();
+  for (const [k, v] of Object.entries(CATEGORY_IMAGES)) {
+    if (key.includes(k) || k.includes(key)) return v;
+  }
+  return imgWallCraft;
+}
 
 export default function Home() {
   const { data: categories, isLoading: isLoadingCategories } = useListCategories();
@@ -65,7 +100,7 @@ export default function Home() {
             transition={{ duration: 0.6 }}
             className="font-serif text-5xl md:text-7xl font-bold text-foreground max-w-4xl tracking-tight mb-6"
           >
-            Handcrafted <span className="text-primary italic">Art &amp; Decor</span> for Your Home
+            Precision Crafted <span className="text-primary italic">Art and Engraving</span> for your Space
           </motion.h1>
           <motion.p 
             initial={{ opacity: 0, y: 20 }}
@@ -73,7 +108,7 @@ export default function Home() {
             transition={{ duration: 0.6, delay: 0.1 }}
             className="text-lg md:text-xl text-muted-foreground max-w-2xl mb-10 leading-relaxed"
           >
-            Discover beautiful wall art, ceiling lights, toys, and jewellery made with passion and precision by local artisans.
+            Discover beautiful wall art, ceiling lights, toys, and jewellery made with passion and precision by artisans.
           </motion.p>
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
@@ -97,25 +132,40 @@ export default function Home() {
           <h2 className="font-serif text-3xl md:text-4xl font-bold">Discover Our Crafts</h2>
           <Button variant="ghost" className="text-primary hover:text-primary/80 hidden sm:flex">View All</Button>
         </div>
-        
+
         {isLoadingCategories ? (
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
             {Array.from({ length: 8 }).map((_, i) => (
-              <Skeleton key={i} className="aspect-square rounded-2xl" />
+              <div key={i} className="space-y-4">
+                <Skeleton className="aspect-square rounded-2xl" />
+                <Skeleton className="h-6 w-2/3" />
+              </div>
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10">
             {categories?.map((cat) => (
-              <Card key={cat.id} className="group cursor-pointer border-transparent bg-secondary/40 hover:bg-secondary transition-colors overflow-hidden rounded-2xl">
-                <CardContent className="p-6 flex flex-col items-center justify-center text-center gap-4 aspect-square">
-                  <div className="w-12 h-12 rounded-full bg-background flex items-center justify-center text-2xl shadow-sm group-hover:scale-110 transition-transform">
-                    {/* Fallback to text icon since we don't have emoji */}
-                    <span className="font-serif text-primary font-bold">{cat.name.charAt(0)}</span>
+              <motion.div
+                key={cat.id}
+                whileHover={{ y: -4 }}
+                transition={{ duration: 0.25 }}
+                className="group cursor-pointer flex flex-col"
+              >
+                <div className="relative aspect-square rounded-2xl overflow-hidden bg-secondary/50 mb-4">
+                  <img
+                    src={getCategoryImage(cat.name)}
+                    alt={cat.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+                  <div className="absolute bottom-4 left-4 right-4">
+                    <span className="text-white font-serif font-semibold text-lg drop-shadow">{cat.name}</span>
                   </div>
-                  <span className="font-medium text-sm">{cat.name}</span>
-                </CardContent>
-              </Card>
+                </div>
+                {cat.description && (
+                  <p className="text-sm text-muted-foreground line-clamp-2 px-1">{cat.description}</p>
+                )}
+              </motion.div>
             ))}
           </div>
         )}
