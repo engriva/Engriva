@@ -1,16 +1,21 @@
 import { useState, useEffect } from "react";
-import { Link } from "wouter";
-import { Menu, ShoppingBag, Bell, User, Moon, Sun, X } from "lucide-react";
+import { Link, useLocation } from "wouter";
+import { Menu, ShoppingBag, Bell, User, Moon, Sun, X, LogOut } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { useGetCart } from "@workspace/api-client-react";
 import { Badge } from "@/components/ui/badge";
 import { SiFacebook, SiInstagram, SiYoutube, SiWhatsapp } from "react-icons/si";
+import { useUser, useClerk } from "@clerk/react";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [showUserMenu, setShowUserMenu] = useState(false);
   const { theme, setTheme } = useTheme();
+  const { user, isLoaded } = useUser();
+  const { signOut } = useClerk();
+  const [, setLocation] = useLocation();
   
   const { data: cartItems } = useGetCart();
   const cartCount = cartItems?.reduce((acc, item) => acc + item.quantity, 0) || 0;
@@ -77,9 +82,35 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <Bell className="w-5 h-5" />
             </button>
             
-            <Link href="/login" className="p-2 text-foreground hover:text-primary transition-colors">
-              <User className="w-5 h-5" />
-            </Link>
+            {isLoaded && user ? (
+              <div className="relative">
+                <button
+                  onClick={() => setShowUserMenu((v) => !v)}
+                  className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-semibold text-sm hover:opacity-90 transition-opacity"
+                  title={user.fullName ?? user.primaryEmailAddress?.emailAddress ?? "Account"}
+                >
+                  {user.firstName?.charAt(0).toUpperCase() ?? user.primaryEmailAddress?.emailAddress?.charAt(0).toUpperCase() ?? "U"}
+                </button>
+                {showUserMenu && (
+                  <div className="absolute right-0 mt-2 w-52 bg-card border border-border rounded-xl shadow-lg py-2 z-50">
+                    <div className="px-4 py-2 border-b border-border">
+                      <p className="font-medium text-sm truncate">{user.fullName ?? "User"}</p>
+                      <p className="text-xs text-muted-foreground truncate">{user.primaryEmailAddress?.emailAddress}</p>
+                    </div>
+                    <button
+                      onClick={() => { setShowUserMenu(false); signOut({ redirectUrl: "/" }); }}
+                      className="w-full flex items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-secondary transition-colors"
+                    >
+                      <LogOut className="w-4 h-4" /> Sign Out
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link href="/sign-in" className="p-2 text-foreground hover:text-primary transition-colors">
+                <User className="w-5 h-5" />
+              </Link>
+            )}
             
             <button className="p-2 text-foreground hover:text-primary transition-colors relative" data-testid="button-cart">
               <ShoppingBag className="w-5 h-5" />

@@ -1,0 +1,8 @@
+<svg width="160" height="48" viewBox="0 0 160 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <g>
+    <rect x="0" y="8" width="32" height="32" rx="8" fill="hsl(14,74%,53%)"/>
+    <path d="M8 16h16M8 24h12M8 32h16" stroke="hsl(40,33%,98%)" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="26" cy="24" r="3" fill="hsl(40,33%,98%)" opacity="0.8"/>
+  </g>
+  <text x="42" y="31" font-family="Georgia, serif" font-size="22" font-weight="700" fill="hsl(14,74%,53%)" letter-spacing="-0.5">Engriva</text>
+</svg>
