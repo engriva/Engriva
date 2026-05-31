@@ -5,7 +5,7 @@ import { requireAdminAuth, type AdminRequest } from "../middlewares/adminAuth";
 import { randomBytes } from "crypto";
 
 const router = Router();
-router.use(requireAdminAuth);
+router.use("/admin", requireAdminAuth);
 
 function generateOrderNumber(): string {
   return `ORD-${Date.now().toString(36).toUpperCase()}-${randomBytes(2).toString("hex").toUpperCase()}`;

@@ -4,7 +4,7 @@ import { eq, desc } from "drizzle-orm";
 import { requireAdminAuth, type AdminRequest } from "../middlewares/adminAuth";
 
 const router = Router();
-router.use(requireAdminAuth);
+router.use("/admin", requireAdminAuth);
 
 router.get("/admin/discount-codes", async (req: AdminRequest, res) => {
   try {
