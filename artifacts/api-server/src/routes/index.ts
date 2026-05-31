@@ -15,6 +15,7 @@ import adminDiscountCodesRouter from "./admin-discount-codes";
 import adminReportsRouter from "./admin-reports";
 import emailRouter from "./email";
 import authRouter from "./auth";
+import authGoogleRouter from "./auth-google";
 
 const router: IRouter = Router();
 
@@ -34,5 +35,6 @@ router.use(adminDiscountCodesRouter);
 router.use(adminReportsRouter);
 router.use(emailRouter);
 router.use(authRouter);
+router.use(authGoogleRouter);
 
 export default router;
