@@ -1,2 +1,3 @@
-- [Clerk v6 custom flow hooks](clerk-v6-hooks.md) — useSignIn/useSignUp for custom forms must come from @clerk/react/legacy, not @clerk/react
-- [Clerk appearance cardBox](clerk-appearance-cardbox.md) — do NOT use shadcn theme base; use cssLayerName + CSS style objects on cardBox for reliable white card visibility
+- [Admin panel architecture](admin-panel.md) — Custom token-based admin with 8-section sidebar dashboard; admin account engrivaofficial@gmail.com seeded on startup.
+- [Auth system](auth-system.md) — Custom SMTP OTP auth (no Clerk); JWT tokens in localStorage as `engriva_auth_token`; admin tokens as `engriva_admin_token`.
+- [Drizzle dual-version TS errors](drizzle-ts-issue.md) — Pre-existing TS2345 errors in cart.ts/products.ts/etc due to duplicate drizzle-orm versions; runtime works fine, only tsc typechecks fail.

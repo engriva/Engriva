@@ -1,60 +1,58 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Link } from "wouter";
-import {
-  useGetStoreSummary,
-  useListProducts,
-  useListCategories,
-  useListOffers,
-  useListReviews,
-  useGetCart,
-} from "@workspace/api-client-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import {
-  LayoutDashboard,
-  Package,
-  Tag,
-  Ticket,
-  Star,
-  ShoppingCart,
-  ChevronLeft,
-  ImageOff,
-  IndianRupee,
-  Users,
-  Store,
-  Percent,
-  Lock,
-  LogOut,
-  Eye,
-  EyeOff,
+  LayoutDashboard, Users, IndianRupee, Package, ShoppingBag,
+  MessageSquare, Ticket, Tag, BarChart2, Lock, LogOut,
+  Moon, Sun, Menu, X, Eye, EyeOff, ChevronLeft, Store,
 } from "lucide-react";
-import { useTheme } from "next-themes";
-import { Moon, Sun } from "lucide-react";
+import OverviewSection from "@/components/admin-sections/overview";
+import UsersSection from "@/components/admin-sections/users";
+import ProductsSection from "@/components/admin-sections/products";
+import OrdersSection from "@/components/admin-sections/orders";
+import SupportSection from "@/components/admin-sections/support";
+import OffersSection from "@/components/admin-sections/offers";
+import DiscountCodesSection from "@/components/admin-sections/discount-codes";
+import ReportsSection from "@/components/admin-sections/reports";
 
+const STORAGE_KEY = "engriva_admin_token";
 const API = "/api";
 
+type Section =
+  | "overview" | "users" | "products" | "orders"
+  | "support" | "offers" | "discounts" | "reports";
+
+const NAV_ITEMS: { id: Section; label: string; icon: React.ReactNode; badge?: string }[] = [
+  { id: "overview",  label: "Dashboard",      icon: <LayoutDashboard className="w-4 h-4" /> },
+  { id: "users",     label: "Users",           icon: <Users className="w-4 h-4" /> },
+  { id: "products",  label: "Products",        icon: <Package className="w-4 h-4" /> },
+  { id: "orders",    label: "Orders",          icon: <ShoppingBag className="w-4 h-4" /> },
+  { id: "support",   label: "Support",         icon: <MessageSquare className="w-4 h-4" /> },
+  { id: "offers",    label: "Offers",          icon: <Ticket className="w-4 h-4" /> },
+  { id: "discounts", label: "Discount Codes",  icon: <Tag className="w-4 h-4" /> },
+  { id: "reports",   label: "Reports",         icon: <BarChart2 className="w-4 h-4" /> },
+];
+
+// ─── Login ────────────────────────────────────────────────────────────────────
+
 function AdminLogin({ onLogin }: { onLogin: (token: string, email: string) => void }) {
-  const [showPassword, setShowPassword] = useState(false);
+  const { theme, setTheme } = useTheme();
+  const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
-  const passwordRef = useRef<HTMLInputElement>(null);
-  const { theme, setTheme } = useTheme();
+  const pwRef = useRef<HTMLInputElement>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const email = emailRef.current?.value?.trim() ?? "";
-    const password = passwordRef.current?.value ?? "";
-
-    if (!email) { setError("Please enter your email address."); return; }
-    if (!password) { setError("Please enter your password."); return; }
-
-    setError(null);
-    setLoading(true);
+    const password = pwRef.current?.value ?? "";
+    if (!email || !password) { setError("Please fill in both fields."); return; }
+    setError(null); setLoading(true);
     try {
       const res = await fetch(`${API}/admin/login`, {
         method: "POST",
@@ -62,94 +60,48 @@ function AdminLogin({ onLogin }: { onLogin: (token: string, email: string) => vo
         body: JSON.stringify({ email, password }),
       });
       const data = await res.json() as { token?: string; email?: string; error?: string };
-      if (!res.ok) {
-        setError(data.error ?? "Invalid email or password.");
-        setLoading(false);
-        return;
-      }
+      if (!res.ok) { setError(data.error ?? "Invalid credentials."); return; }
       onLogin(data.token!, data.email!);
     } catch {
-      setError("Could not reach server. Please check your connection.");
+      setError("Could not reach server. Please try again.");
+    } finally {
       setLoading(false);
     }
   };
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
-      <button
-        onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-        className="absolute top-4 right-4 p-2 text-muted-foreground hover:text-primary transition-colors"
-        data-testid="button-login-theme-toggle"
-        type="button"
-      >
+      <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")} className="absolute top-4 right-4 p-2 text-muted-foreground hover:text-primary transition-colors">
         {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
       </button>
-
       <div className="w-full max-w-sm space-y-8">
         <div className="text-center space-y-2">
-          <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <Lock className="w-7 h-7 text-primary" />
-          </div>
+          <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-4"><Lock className="w-7 h-7 text-primary" /></div>
           <h1 className="font-serif text-3xl font-bold text-primary">Engriva</h1>
-          <p className="text-muted-foreground text-sm">Sign in to access the admin dashboard</p>
-          <Badge variant="outline" className="font-mono text-xs">Admin Panel</Badge>
+          <p className="text-muted-foreground text-sm">Admin Panel — Sign in to continue</p>
+          <Badge variant="outline" className="font-mono text-xs">Restricted Access</Badge>
         </div>
-
         <Card className="border border-border shadow-sm">
           <CardContent className="pt-6">
-            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
               <div className="space-y-1.5">
-                <label htmlFor="admin-email" className="text-sm font-medium text-foreground">Email</label>
-                <Input
-                  id="admin-email"
-                  ref={emailRef}
-                  type="email"
-                  placeholder="your@email.com"
-                  autoComplete="email"
-                  data-testid="input-admin-email"
-                  className="w-full"
-                />
+                <label className="text-sm font-medium">Email</label>
+                <Input ref={emailRef} type="email" placeholder="admin@engriva.com" autoComplete="email" />
               </div>
               <div className="space-y-1.5">
-                <label htmlFor="admin-password" className="text-sm font-medium text-foreground">Password</label>
+                <label className="text-sm font-medium">Password</label>
                 <div className="relative">
-                  <Input
-                    id="admin-password"
-                    ref={passwordRef}
-                    type={showPassword ? "text" : "password"}
-                    placeholder="Enter your password"
-                    autoComplete="current-password"
-                    data-testid="input-admin-password"
-                    className="w-full pr-10"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  <Input ref={pwRef} type={showPw ? "text" : "password"} placeholder="Enter your password" autoComplete="current-password" className="pr-10" />
+                  <button type="button" onClick={() => setShowPw(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors">
+                    {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
-
-              {error && (
-                <div className="flex items-start gap-2 text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 px-3 py-2.5 rounded-lg" data-testid="text-login-error">
-                  <span>{error}</span>
-                </div>
-              )}
-
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={loading}
-                data-testid="button-admin-login"
-              >
-                {loading ? "Signing in…" : "Sign In"}
-              </Button>
+              {error && <div className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 px-3 py-2.5 rounded-lg">{error}</div>}
+              <Button type="submit" className="w-full" disabled={loading}>{loading ? "Signing in…" : "Sign In"}</Button>
             </form>
           </CardContent>
         </Card>
-
         <p className="text-center text-xs text-muted-foreground">
           <Link href="/" className="hover:text-primary transition-colors">← Back to Engriva store</Link>
         </p>
@@ -158,396 +110,127 @@ function AdminLogin({ onLogin }: { onLogin: (token: string, email: string) => vo
   );
 }
 
-function StatCard({
-  title,
-  value,
-  icon,
-  isLoading,
-}: {
-  title: string;
-  value: number | string;
-  icon: React.ReactNode;
-  isLoading?: boolean;
+// ─── Sidebar ──────────────────────────────────────────────────────────────────
+
+function Sidebar({ active, onSelect, onClose, isMobile }: {
+  active: Section; onSelect: (s: Section) => void; onClose?: () => void; isMobile?: boolean;
 }) {
   return (
-    <Card className="border border-border bg-card">
-      <CardContent className="pt-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-muted-foreground font-medium">{title}</p>
-            {isLoading ? (
-              <Skeleton className="h-8 w-16 mt-1" />
-            ) : (
-              <p className="text-3xl font-bold text-foreground mt-1">{value}</p>
-            )}
-          </div>
-          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-            {icon}
-          </div>
+    <div className={`flex flex-col h-full bg-card border-r border-border ${isMobile ? "w-72 p-5" : "w-60 p-5"}`}>
+      <div className="flex items-center justify-between mb-8">
+        <div className="flex items-center gap-2">
+          <Store className="w-5 h-5 text-primary" />
+          <span className="font-serif font-bold text-primary text-xl">Engriva</span>
+          <Badge variant="outline" className="text-[10px] font-mono">Admin</Badge>
         </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function StarRating({ rating }: { rating: number }) {
-  return (
-    <div className="flex gap-0.5">
-      {[1, 2, 3, 4, 5].map((i) => (
-        <Star
-          key={i}
-          className={`w-3.5 h-3.5 ${i <= rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground/30"}`}
-        />
-      ))}
-    </div>
-  );
-}
-
-function ProductsTab() {
-  const { data: products, isLoading } = useListProducts();
-  return (
-    <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">{products?.length ?? 0} products in store</p>
-      {isLoading
-        ? Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-xl" />)
-        : products?.map((product) => (
-            <div
-              key={product.id}
-              data-testid={`admin-product-${product.id}`}
-              className="flex items-center gap-4 p-4 rounded-xl border border-border bg-card hover:bg-secondary/30 transition-colors"
-            >
-              <div className="w-12 h-12 rounded-lg overflow-hidden bg-secondary flex-shrink-0">
-                {product.imageUrl ? (
-                  <img
-                    src={product.imageUrl}
-                    alt={product.name}
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).style.display = "none";
-                    }}
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-                    <ImageOff className="w-5 h-5" />
-                  </div>
-                )}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-medium text-foreground truncate">{product.name}</p>
-                <p className="text-xs text-muted-foreground truncate">{product.description ?? "No description"}</p>
-              </div>
-              <div className="text-right flex-shrink-0 space-y-1">
-                <p className="font-bold text-primary flex items-center gap-0.5 justify-end">
-                  <IndianRupee className="w-3.5 h-3.5" />
-                  {product.price.toLocaleString("en-IN")}
-                </p>
-                <div className="flex gap-1 justify-end flex-wrap">
-                  {product.comingSoon && <Badge variant="outline" className="text-xs px-1.5 py-0">Coming Soon</Badge>}
-                  {product.featured && <Badge className="text-xs px-1.5 py-0 bg-primary/20 text-primary hover:bg-primary/20">Featured</Badge>}
-                  {product.badge && <Badge variant="secondary" className="text-xs px-1.5 py-0">{product.badge}</Badge>}
-                </div>
-              </div>
-            </div>
-          ))}
-    </div>
-  );
-}
-
-function CategoriesTab() {
-  const { data: categories, isLoading } = useListCategories();
-  return (
-    <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">{categories?.length ?? 0} categories</p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {isLoading
-          ? Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)
-          : categories?.map((cat) => (
-              <div
-                key={cat.id}
-                data-testid={`admin-category-${cat.id}`}
-                className="flex items-center gap-4 p-4 rounded-xl border border-border bg-card hover:bg-secondary/30 transition-colors"
-              >
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                  <Tag className="w-5 h-5 text-primary" />
-                </div>
-                <div>
-                  <p className="font-semibold text-foreground">{cat.name}</p>
-                  <p className="text-xs text-muted-foreground">{cat.productCount} products</p>
-                </div>
-                <Badge variant="outline" className="ml-auto text-xs">#{cat.id}</Badge>
-              </div>
-            ))}
+        {isMobile && <button onClick={onClose} className="p-1.5 hover:bg-secondary rounded-lg"><X className="w-5 h-5" /></button>}
       </div>
-    </div>
-  );
-}
-
-function OffersTab() {
-  const { data: offers, isLoading } = useListOffers();
-  return (
-    <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">{offers?.length ?? 0} active offers</p>
-      {isLoading
-        ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)
-        : offers?.map((offer) => (
-            <div
-              key={offer.id}
-              data-testid={`admin-offer-${offer.id}`}
-              className="flex items-start gap-4 p-4 rounded-xl border border-border bg-card hover:bg-secondary/30 transition-colors"
-            >
-              <div className="w-16 h-16 rounded-lg overflow-hidden bg-secondary flex-shrink-0 relative">
-                <img src={offer.imageUrl} alt={offer.title} className="w-full h-full object-cover" />
-                <div className="absolute top-1 left-1 bg-primary text-primary-foreground text-[10px] font-bold rounded px-1">
-                  {offer.discountPercent}%
-                </div>
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold text-foreground">{offer.title}</p>
-                <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{offer.description}</p>
-                {offer.validUntil && (
-                  <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">Valid until {offer.validUntil}</p>
-                )}
-              </div>
-              <Badge className="flex-shrink-0 bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 hover:bg-green-100 flex items-center gap-1">
-                <Percent className="w-3 h-3" />
-                {offer.discountPercent}% OFF
-              </Badge>
-            </div>
-          ))}
-    </div>
-  );
-}
-
-function ReviewsTab() {
-  const { data: reviews, isLoading } = useListReviews();
-  return (
-    <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">{reviews?.length ?? 0} customer reviews</p>
-      {isLoading
-        ? Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)
-        : reviews?.map((review) => (
-            <div
-              key={review.id}
-              data-testid={`admin-review-${review.id}`}
-              className="p-4 rounded-xl border border-border bg-card hover:bg-secondary/30 transition-colors"
-            >
-              <div className="flex items-start gap-3">
-                <img
-                  src={review.avatarUrl}
-                  alt={review.customerName}
-                  className="w-10 h-10 rounded-full object-cover flex-shrink-0"
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <p className="font-semibold text-foreground">{review.customerName}</p>
-                    <StarRating rating={review.rating} />
-                    <Badge variant="outline" className="text-xs ml-auto">{review.city}, {review.state}</Badge>
-                  </div>
-                  <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{review.reviewText}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-    </div>
-  );
-}
-
-function CartTab() {
-  const { data: cartItems, isLoading } = useGetCart();
-  const total = cartItems?.reduce((sum, item) => sum + item.price * item.quantity, 0) ?? 0;
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">{cartItems?.length ?? 0} item(s) in active cart</p>
-        {(cartItems?.length ?? 0) > 0 && (
-          <p className="text-sm font-semibold text-primary flex items-center gap-0.5">
-            Cart total: <IndianRupee className="w-3.5 h-3.5" />{total.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
-          </p>
-        )}
-      </div>
-      {isLoading ? (
-        Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-xl" />)
-      ) : cartItems?.length === 0 ? (
-        <div className="py-16 text-center text-muted-foreground">
-          <ShoppingCart className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <p className="text-sm">Cart is currently empty</p>
-        </div>
-      ) : (
-        cartItems?.map((item) => (
-          <div
+      <nav className="flex-1 space-y-1">
+        {NAV_ITEMS.map(item => (
+          <button
             key={item.id}
-            data-testid={`admin-cart-${item.id}`}
-            className="flex items-center gap-4 p-4 rounded-xl border border-border bg-card"
+            onClick={() => { onSelect(item.id); onClose?.(); }}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+              active === item.id
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+            }`}
           >
-            <div className="w-12 h-12 rounded-lg overflow-hidden bg-secondary flex-shrink-0">
-              <img src={item.imageUrl} alt={item.productName} className="w-full h-full object-cover" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="font-medium text-foreground truncate">{item.productName}</p>
-              <p className="text-xs text-muted-foreground">Qty: {item.quantity}</p>
-            </div>
-            <p className="font-bold text-primary flex items-center gap-0.5 flex-shrink-0">
-              <IndianRupee className="w-3.5 h-3.5" />
-              {(item.price * item.quantity).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
-            </p>
-          </div>
-        ))
-      )}
-    </div>
-  );
-}
-
-function OverviewProductsList() {
-  const { data: products, isLoading } = useListProducts();
-  if (isLoading) return <div className="space-y-2">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-10 rounded-lg" />)}</div>;
-  return (
-    <div className="space-y-2">
-      {products?.slice(0, 5).map((p) => (
-        <div key={p.id} className="flex items-center justify-between py-1.5 border-b border-border/50 last:border-0">
-          <p className="text-sm text-foreground truncate flex-1">{p.name}</p>
-          <p className="text-sm font-semibold text-primary ml-4 flex items-center gap-0.5 flex-shrink-0">
-            <IndianRupee className="w-3 h-3" />{p.price.toLocaleString("en-IN")}
-          </p>
+            {item.icon}
+            {item.label}
+            {item.badge && <Badge className="ml-auto text-[10px] px-1.5 py-0 bg-red-500 text-white hover:bg-red-500">{item.badge}</Badge>}
+          </button>
+        ))}
+      </nav>
+      <div className="pt-4 border-t border-border mt-4">
+        <div className="flex items-center gap-2 px-3 py-2">
+          <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold flex-shrink-0">A</div>
+          <div className="min-w-0"><p className="text-xs font-medium truncate">Admin</p><p className="text-[10px] text-muted-foreground">Full Access</p></div>
         </div>
-      ))}
+      </div>
     </div>
   );
 }
 
-function OverviewReviewsList() {
-  const { data: reviews, isLoading } = useListReviews();
-  if (isLoading) return <div className="space-y-2">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-14 rounded-lg" />)}</div>;
-  return (
-    <div className="space-y-3">
-      {reviews?.map((r) => (
-        <div key={r.id} className="flex items-start gap-2.5 border-b border-border/50 pb-3 last:border-0 last:pb-0">
-          <img src={r.avatarUrl} alt={r.customerName} className="w-8 h-8 rounded-full object-cover flex-shrink-0" />
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <p className="text-sm font-medium text-foreground truncate">{r.customerName}</p>
-              <StarRating rating={r.rating} />
-            </div>
-            <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">{r.reviewText}</p>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
+// ─── Dashboard ────────────────────────────────────────────────────────────────
 
-const STORAGE_KEY = "engriva_admin_token";
-
-function AdminDashboard({ adminEmail, onLogout }: { adminEmail: string; onLogout: () => void }) {
-  const { data: summary, isLoading: isSummaryLoading } = useGetStoreSummary();
+function AdminDashboard({ token, adminEmail, onLogout }: { token: string; adminEmail: string; onLogout: () => void }) {
   const { theme, setTheme } = useTheme();
-  const [activeTab, setActiveTab] = useState("overview");
+  const [section, setSection] = useState<Section>("overview");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const tabs = [
-    { id: "overview", label: "Overview", icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: "products", label: "Products", icon: <Package className="w-4 h-4" /> },
-    { id: "categories", label: "Categories", icon: <Tag className="w-4 h-4" /> },
-    { id: "offers", label: "Offers", icon: <Ticket className="w-4 h-4" /> },
-    { id: "reviews", label: "Reviews", icon: <Star className="w-4 h-4" /> },
-    { id: "cart", label: "Cart", icon: <ShoppingCart className="w-4 h-4" /> },
-  ];
+  const SECTION_LABELS: Record<Section, string> = {
+    overview: "Dashboard", users: "User Management", products: "Product Management",
+    orders: "Orders", support: "Support Queries", offers: "Offers",
+    discounts: "Discount Codes", reports: "Reports & Analytics",
+  };
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3 min-w-0">
-            <Link href="/" className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary transition-colors flex-shrink-0" data-testid="link-back-to-store">
-              <ChevronLeft className="w-4 h-4" />
-              <span className="hidden sm:inline">Back to Store</span>
-            </Link>
-            <span className="text-border hidden sm:inline">|</span>
-            <div className="flex items-center gap-2 min-w-0">
-              <Store className="w-5 h-5 text-primary flex-shrink-0" />
-              <span className="font-serif font-bold text-primary text-lg flex-shrink-0">Engriva</span>
-              <Badge variant="outline" className="text-xs font-mono flex-shrink-0">Admin</Badge>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground hidden md:block truncate max-w-[180px]">{adminEmail}</span>
-            <button
-              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-              className="p-2 text-muted-foreground hover:text-primary transition-colors"
-              data-testid="button-admin-theme-toggle"
-            >
-              {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
-            <Button variant="ghost" size="sm" onClick={onLogout} data-testid="button-admin-logout" className="flex items-center gap-1.5 text-muted-foreground hover:text-destructive">
-              <LogOut className="w-4 h-4" />
-              <span className="hidden sm:inline">Sign Out</span>
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      <div className="container mx-auto px-4 py-8 flex-1">
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold text-foreground">Store Dashboard</h1>
-          <p className="text-muted-foreground text-sm mt-1">Read-only view of all store data</p>
-        </div>
-
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="flex flex-wrap h-auto gap-1 bg-secondary/50 p-1 rounded-xl mb-8">
-            {tabs.map((tab) => (
-              <TabsTrigger
-                key={tab.id}
-                value={tab.id}
-                data-testid={`admin-tab-${tab.id}`}
-                className="flex items-center gap-1.5 text-sm rounded-lg data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm"
-              >
-                {tab.icon}
-                <span className="hidden sm:inline">{tab.label}</span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
-
-          <TabsContent value="overview" className="space-y-6">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <StatCard title="Total Products" value={summary?.totalProducts ?? 0} icon={<Package className="w-5 h-5" />} isLoading={isSummaryLoading} />
-              <StatCard title="Categories" value={summary?.totalCategories ?? 0} icon={<Tag className="w-5 h-5" />} isLoading={isSummaryLoading} />
-              <StatCard title="Active Offers" value={summary?.activeOffers ?? 0} icon={<Ticket className="w-5 h-5" />} isLoading={isSummaryLoading} />
-              <StatCard title="Happy Customers" value={summary ? `${(summary.happyCustomers / 1000).toFixed(1)}k` : 0} icon={<Users className="w-5 h-5" />} isLoading={isSummaryLoading} />
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Package className="w-4 h-4 text-primary" /> Recent Products
-                  </CardTitle>
-                </CardHeader>
-                <CardContent><OverviewProductsList /></CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Star className="w-4 h-4 text-primary" /> Recent Reviews
-                  </CardTitle>
-                </CardHeader>
-                <CardContent><OverviewReviewsList /></CardContent>
-              </Card>
-            </div>
-          </TabsContent>
-
-          <TabsContent value="products"><ProductsTab /></TabsContent>
-          <TabsContent value="categories"><CategoriesTab /></TabsContent>
-          <TabsContent value="offers"><OffersTab /></TabsContent>
-          <TabsContent value="reviews"><ReviewsTab /></TabsContent>
-          <TabsContent value="cart"><CartTab /></TabsContent>
-        </Tabs>
+    <div className="min-h-screen bg-background flex">
+      {/* Desktop sidebar */}
+      <div className="hidden md:flex flex-col sticky top-0 h-screen flex-shrink-0">
+        <Sidebar active={section} onSelect={setSection} />
       </div>
 
-      <footer className="border-t border-border py-4 mt-8">
-        <p className="text-center text-xs text-muted-foreground">
-          Engriva Admin &mdash; Read-only view &mdash; &copy; {new Date().getFullYear()}
-        </p>
-      </footer>
+      {/* Mobile sidebar overlay */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-50 md:hidden" onClick={() => setSidebarOpen(false)}>
+          <div className="absolute inset-0 bg-black/50" />
+          <div className="relative h-full" onClick={e => e.stopPropagation()}>
+            <Sidebar active={section} onSelect={setSection} onClose={() => setSidebarOpen(false)} isMobile />
+          </div>
+        </div>
+      )}
+
+      {/* Main content */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Header */}
+        <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-md border-b border-border">
+          <div className="px-4 h-14 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <button onClick={() => setSidebarOpen(true)} className="md:hidden p-2 hover:bg-secondary rounded-lg">
+                <Menu className="w-5 h-5" />
+              </button>
+              <div>
+                <h1 className="font-semibold text-sm">{SECTION_LABELS[section]}</h1>
+                <p className="text-[11px] text-muted-foreground hidden sm:block">{adminEmail}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Link href="/" className="hidden sm:flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors">
+                <ChevronLeft className="w-3 h-3" /> Store
+              </Link>
+              <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")} className="p-2 text-muted-foreground hover:text-primary transition-colors">
+                {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
+              <Button variant="ghost" size="sm" onClick={onLogout} className="flex items-center gap-1.5 text-muted-foreground hover:text-destructive text-xs">
+                <LogOut className="w-3.5 h-3.5" /><span className="hidden sm:inline">Sign Out</span>
+              </Button>
+            </div>
+          </div>
+        </header>
+
+        {/* Section content */}
+        <main className="flex-1 p-4 sm:p-6 max-w-5xl w-full mx-auto">
+          {section === "overview"  && <OverviewSection token={token} />}
+          {section === "users"     && <UsersSection token={token} />}
+          {section === "products"  && <ProductsSection token={token} />}
+          {section === "orders"    && <OrdersSection token={token} />}
+          {section === "support"   && <SupportSection token={token} />}
+          {section === "offers"    && <OffersSection token={token} />}
+          {section === "discounts" && <DiscountCodesSection token={token} />}
+          {section === "reports"   && <ReportsSection token={token} />}
+        </main>
+
+        <footer className="border-t border-border py-3 px-6">
+          <p className="text-center text-xs text-muted-foreground">Engriva Admin Panel &copy; {new Date().getFullYear()}</p>
+        </footer>
+      </div>
     </div>
   );
 }
+
+// ─── Root ─────────────────────────────────────────────────────────────────────
 
 export default function Admin() {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(STORAGE_KEY));
@@ -557,47 +240,20 @@ export default function Admin() {
   const handleLogout = useCallback(async () => {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
-      await fetch(`${API}/admin/logout`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${stored}` },
-      }).catch(() => {});
+      await fetch(`${API}/admin/logout`, { method: "POST", headers: { Authorization: `Bearer ${stored}` } }).catch(() => {});
     }
     localStorage.removeItem(STORAGE_KEY);
-    setToken(null);
-    setAdminEmail("");
+    setToken(null); setAdminEmail("");
   }, []);
 
   useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (!stored) {
-      setVerifying(false);
-      return;
-    }
-    fetch(`${API}/admin/verify`, {
-      headers: { Authorization: `Bearer ${stored}` },
-    })
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.valid) {
-          setToken(stored);
-          setAdminEmail(data.email ?? "");
-        } else {
-          localStorage.removeItem(STORAGE_KEY);
-          setToken(null);
-        }
-      })
-      .catch(() => {
-        localStorage.removeItem(STORAGE_KEY);
-        setToken(null);
-      })
+    if (!token) { setVerifying(false); return; }
+    fetch(`${API}/admin/verify`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => r.json() as Promise<{ valid?: boolean; email?: string }>)
+      .then(d => { if (d.valid && d.email) { setAdminEmail(d.email); } else { localStorage.removeItem(STORAGE_KEY); setToken(null); } })
+      .catch(() => { localStorage.removeItem(STORAGE_KEY); setToken(null); })
       .finally(() => setVerifying(false));
-  }, []);
-
-  const handleLogin = useCallback((newToken: string, email: string) => {
-    localStorage.setItem(STORAGE_KEY, newToken);
-    setToken(newToken);
-    setAdminEmail(email);
-  }, []);
+  }, [token]);
 
   if (verifying) {
     return (
@@ -610,9 +266,9 @@ export default function Admin() {
     );
   }
 
-  if (!token) {
-    return <AdminLogin onLogin={handleLogin} />;
+  if (!token || !adminEmail) {
+    return <AdminLogin onLogin={(t, e) => { localStorage.setItem(STORAGE_KEY, t); setToken(t); setAdminEmail(e); }} />;
   }
 
-  return <AdminDashboard adminEmail={adminEmail} onLogout={handleLogout} />;
+  return <AdminDashboard token={token} adminEmail={adminEmail} onLogout={() => void handleLogout()} />;
 }

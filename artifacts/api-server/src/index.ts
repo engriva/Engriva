@@ -1,6 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { verifyEmailConnection } from "./services/email";
+import { seedAdminUser } from "./routes/admin-auth";
 
 const rawPort = process.env["PORT"];
 
@@ -24,4 +25,7 @@ app.listen(port, (err) => {
 
   logger.info({ port }, "Server listening");
   verifyEmailConnection().catch((e) => logger.error({ err: e }, "Email startup check failed"));
+  seedAdminUser("engrivaofficial@gmail.com", "Engriva@Official2024").catch((e) =>
+    logger.error({ err: e }, "Admin seed failed")
+  );
 });
