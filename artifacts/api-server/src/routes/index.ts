@@ -6,6 +6,7 @@ import cartRouter from "./cart";
 import reviewsRouter from "./reviews";
 import offersRouter from "./offers";
 import adminAuthRouter from "./admin-auth";
+import emailRouter from "./email";
 
 const router: IRouter = Router();
 
@@ -16,5 +17,6 @@ router.use(cartRouter);
 router.use(reviewsRouter);
 router.use(offersRouter);
 router.use(adminAuthRouter);
+router.use(emailRouter);
 
 export default router;

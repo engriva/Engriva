@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { useSignUp, useClerk } from "@clerk/react";
+import { useSignUp, useSignIn } from "@clerk/react/legacy";
 import { useLocation } from "wouter";
 
 const PRIMARY = "hsl(14, 74%, 53%)";
@@ -39,7 +39,7 @@ type Step = "form" | "verify";
 
 export default function SignUpCustom() {
   const { isLoaded, signUp, setActive } = useSignUp();
-  const { authenticateWithRedirect } = useClerk();
+  const { signIn } = useSignIn();
   const [, setLocation] = useLocation();
 
   const [step, setStep] = useState<Step>("form");
@@ -55,10 +55,10 @@ export default function SignUpCustom() {
   const codeRef = useRef<HTMLInputElement>(null);
 
   async function handleGoogleSignUp() {
-    if (!isLoaded) return;
-    await authenticateWithRedirect({
+    if (!signIn) return;
+    await signIn.authenticateWithRedirect({
       strategy: "oauth_google",
-      redirectUrl: `${window.location.origin}${basePath}/sso-callback`,
+      redirectUrl: `${window.location.origin}${basePath}/sign-in/sso-callback`,
       redirectUrlComplete: `${window.location.origin}${basePath}/`,
     });
   }
@@ -102,6 +102,11 @@ export default function SignUpCustom() {
       const result = await signUp.attemptEmailAddressVerification({ code });
       if (result.status === "complete") {
         await setActive({ session: result.createdSessionId });
+        fetch("/api/email/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "welcome", to: email }),
+        }).catch(() => {});
         setLocation("/");
       } else {
         setError("Verification incomplete. Please try again.");

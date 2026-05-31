@@ -1,5 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { verifyEmailConnection } from "./services/email";
 
 const rawPort = process.env["PORT"];
 
@@ -22,4 +23,5 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
+  verifyEmailConnection().catch((e) => logger.error({ err: e }, "Email startup check failed"));
 });

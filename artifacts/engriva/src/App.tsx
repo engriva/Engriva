@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ClerkProvider, SignIn, useClerk } from "@clerk/react";
 import SignUpCustom from "@/pages/sign-up-custom";
+import ForgotPassword from "@/pages/forgot-password";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import { Switch, Route, useLocation, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
@@ -135,6 +136,18 @@ function SignUpPage() {
   );
 }
 
+function ForgotPasswordPage() {
+  return (
+    <div className="relative min-h-[100dvh] flex items-center justify-center bg-background px-4 py-12 overflow-hidden">
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-primary/10 blur-[100px] pointer-events-none" />
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-accent blur-[100px] pointer-events-none" />
+      <div className="relative z-10 w-full">
+        <ForgotPassword />
+      </div>
+    </div>
+  );
+}
+
 function ClerkQueryClientCacheInvalidator() {
   const { addListener } = useClerk();
   const queryClientInstance = useQueryClient();
@@ -167,6 +180,7 @@ function Router() {
       </Route>
       <Route path="/sign-in/*?" component={SignInPage} />
       <Route path="/sign-up/*?" component={SignUpPage} />
+      <Route path="/forgot-password" component={ForgotPasswordPage} />
       <Route path="/login">
         {() => {
           window.location.replace(`${basePath}/sign-in`);

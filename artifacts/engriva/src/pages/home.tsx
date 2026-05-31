@@ -162,9 +162,6 @@ export default function Home() {
                     <span className="text-white font-serif font-semibold text-lg drop-shadow">{cat.name}</span>
                   </div>
                 </div>
-                {cat.description && (
-                  <p className="text-sm text-muted-foreground line-clamp-2 px-1">{cat.description}</p>
-                )}
               </motion.div>
             ))}
           </div>

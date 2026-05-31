@@ -1,0 +1,2 @@
+- [Clerk v6 custom flow hooks](clerk-v6-hooks.md) — useSignIn/useSignUp for custom forms must come from @clerk/react/legacy, not @clerk/react
+- [Clerk appearance cardBox](clerk-appearance-cardbox.md) — do NOT use shadcn theme base; use cssLayerName + CSS style objects on cardBox for reliable white card visibility
