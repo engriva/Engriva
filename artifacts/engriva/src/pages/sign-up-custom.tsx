@@ -113,14 +113,14 @@ export default function SignUpCustom() {
       if (el) {
         window.google.accounts.id.renderButton(el, {
           theme: "outline", size: "large", width: "100%", text: "signup_with",
-          shape: "rectangular", logo_alignment: "center",
+          shape: "rectangular", logo_alignment: "center", locale: "en",
         });
       }
     };
     if (!document.getElementById(scriptId)) {
       const script = document.createElement("script");
       script.id = scriptId;
-      script.src = "https://accounts.google.com/gsi/client";
+      script.src = "https://accounts.google.com/gsi/client?hl=en";
       script.async = true; script.defer = true;
       script.onload = init;
       document.head.appendChild(script);

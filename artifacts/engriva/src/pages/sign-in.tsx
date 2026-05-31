@@ -95,7 +95,7 @@ export default function SignIn() {
     if (!document.getElementById(scriptId)) {
       const script = document.createElement("script");
       script.id = scriptId;
-      script.src = "https://accounts.google.com/gsi/client";
+      script.src = "https://accounts.google.com/gsi/client?hl=en";
       script.async = true;
       script.defer = true;
       script.onload = () => initGoogle();
@@ -115,7 +115,7 @@ export default function SignIn() {
     if (el) {
       window.google.accounts.id.renderButton(el, {
         theme: "outline", size: "large", width: "100%", text: "signin_with",
-        shape: "rectangular", logo_alignment: "center",
+        shape: "rectangular", logo_alignment: "center", locale: "en",
       });
     }
   }
