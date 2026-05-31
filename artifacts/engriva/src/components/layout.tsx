@@ -6,15 +6,14 @@ import { Button } from "@/components/ui/button";
 import { useGetCart } from "@workspace/api-client-react";
 import { Badge } from "@/components/ui/badge";
 import { SiFacebook, SiInstagram, SiYoutube, SiWhatsapp } from "react-icons/si";
-import { useUser, useClerk } from "@clerk/react";
+import { useAuth } from "@/contexts/auth-context";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const { theme, setTheme } = useTheme();
-  const { user, isLoaded } = useUser();
-  const { signOut } = useClerk();
+  const { user, logout } = useAuth();
   const [, setLocation] = useLocation();
   
   const { data: cartItems } = useGetCart();
@@ -36,6 +35,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { name: "Offers", href: "/offers" },
     { name: "Rewards", href: "/rewards" },
   ];
+
+  async function handleSignOut() {
+    setShowUserMenu(false);
+    await logout();
+    setLocation("/");
+  }
+
+  const displayInitial = user
+    ? (user.name?.charAt(0) ?? user.email.charAt(0)).toUpperCase()
+    : "U";
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -82,23 +91,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <Bell className="w-5 h-5" />
             </button>
             
-            {isLoaded && user ? (
+            {user ? (
               <div className="relative">
                 <button
                   onClick={() => setShowUserMenu((v) => !v)}
                   className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-semibold text-sm hover:opacity-90 transition-opacity"
-                  title={user.fullName ?? user.primaryEmailAddress?.emailAddress ?? "Account"}
+                  title={user.name ?? user.email}
                 >
-                  {user.firstName?.charAt(0).toUpperCase() ?? user.primaryEmailAddress?.emailAddress?.charAt(0).toUpperCase() ?? "U"}
+                  {displayInitial}
                 </button>
                 {showUserMenu && (
                   <div className="absolute right-0 mt-2 w-52 bg-card border border-border rounded-xl shadow-lg py-2 z-50">
                     <div className="px-4 py-2 border-b border-border">
-                      <p className="font-medium text-sm truncate">{user.fullName ?? "User"}</p>
-                      <p className="text-xs text-muted-foreground truncate">{user.primaryEmailAddress?.emailAddress}</p>
+                      <p className="font-medium text-sm truncate">{user.name ?? "Account"}</p>
+                      <p className="text-xs text-muted-foreground truncate">{user.email}</p>
                     </div>
                     <button
-                      onClick={() => { setShowUserMenu(false); signOut({ redirectUrl: "/" }); }}
+                      onClick={handleSignOut}
                       className="w-full flex items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-secondary transition-colors"
                     >
                       <LogOut className="w-4 h-4" /> Sign Out
@@ -151,6 +160,35 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 </Link>
               ))}
             </nav>
+
+            {user ? (
+              <div className="mt-6 pt-6 border-t border-border">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-semibold text-sm">
+                    {displayInitial}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-medium text-sm truncate">{user.name ?? "Account"}</p>
+                    <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => { setIsMobileMenuOpen(false); handleSignOut(); }}
+                  className="w-full flex items-center gap-2 text-sm text-foreground hover:text-primary transition-colors"
+                >
+                  <LogOut className="w-4 h-4" /> Sign Out
+                </button>
+              </div>
+            ) : (
+              <div className="mt-6 pt-6 border-t border-border flex flex-col gap-2">
+                <Link href="/sign-in" className="text-sm font-medium text-foreground hover:text-primary transition-colors" onClick={() => setIsMobileMenuOpen(false)}>
+                  Sign In
+                </Link>
+                <Link href="/sign-up" className="text-sm font-medium text-primary" onClick={() => setIsMobileMenuOpen(false)}>
+                  Create Account
+                </Link>
+              </div>
+            )}
             
             <div className="mt-auto pt-8 border-t border-border flex items-center justify-between">
               <span className="font-medium">Theme</span>

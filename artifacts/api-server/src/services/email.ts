@@ -163,3 +163,26 @@ export async function sendNotificationEmail(
   const body = `<p>${message}</p>`;
   await send(to, subject, baseTemplate(subject, body));
 }
+
+export async function sendOtpEmail(
+  to: string,
+  code: string,
+  type: "verify" | "reset",
+): Promise<void> {
+  const isVerify = type === "verify";
+  const title = isVerify ? "Verify your email" : "Reset your password";
+  const heading = isVerify ? "Your verification code" : "Your password reset code";
+  const desc = isVerify
+    ? "Use the code below to verify your Engriva account. It expires in 10 minutes."
+    : "Use the code below to reset your Engriva password. It expires in 10 minutes.";
+  const body = `
+    <h2>${heading}</h2>
+    <p>${desc}</p>
+    <div style="text-align:center">
+      <div class="otp">${code}</div>
+    </div>
+    <hr class="divider"/>
+    <p style="color:#8a7060;font-size:0.875rem;">If you didn't request this, you can safely ignore this email.</p>
+  `;
+  await send(to, `${title} — ${SMTP_FROM_NAME}`, baseTemplate(title, body));
+}

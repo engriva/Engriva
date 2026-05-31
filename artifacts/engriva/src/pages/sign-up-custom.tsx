@@ -1,25 +1,15 @@
 import { useState, useRef } from "react";
-import { useSignUp, useSignIn } from "@clerk/react/legacy";
 import { useLocation } from "wouter";
+import { useAuth } from "@/contexts/auth-context";
 
 const PRIMARY = "hsl(14, 74%, 53%)";
 const FG = "hsl(20, 50%, 10%)";
 const MUTED_FG = "hsl(20, 10%, 40%)";
 const BORDER = "hsl(30, 20%, 82%)";
 const DANGER = "hsl(0, 84%, 60%)";
+const CARD_BG = "#ffffff";
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
-
-function GoogleIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-      <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615Z" fill="#4285F4"/>
-      <path d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18Z" fill="#34A853"/>
-      <path d="M3.964 10.706A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.706V4.962H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.038l3.007-2.332Z" fill="#FBBC05"/>
-      <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.962L3.964 6.294C4.672 4.169 6.656 3.58 9 3.58Z" fill="#EA4335"/>
-    </svg>
-  );
-}
 
 function EyeIcon({ open }: { open: boolean }) {
   return open ? (
@@ -37,9 +27,31 @@ function EyeIcon({ open }: { open: boolean }) {
 
 type Step = "form" | "verify";
 
+const inputStyle: React.CSSProperties = {
+  width: "100%",
+  padding: "10px 14px",
+  border: `1.5px solid ${BORDER}`,
+  borderRadius: "0.625rem",
+  background: "#fff",
+  color: FG,
+  fontSize: "0.9375rem",
+  outline: "none",
+  transition: "border-color 0.15s",
+  fontFamily: "'Plus Jakarta Sans', sans-serif",
+  boxSizing: "border-box",
+};
+
+const labelStyle: React.CSSProperties = {
+  display: "block",
+  marginBottom: "6px",
+  fontWeight: "600",
+  fontSize: "0.8125rem",
+  color: FG,
+  fontFamily: "'Plus Jakarta Sans', sans-serif",
+};
+
 export default function SignUpCustom() {
-  const { isLoaded, signUp, setActive } = useSignUp();
-  const { signIn } = useSignIn();
+  const { login } = useAuth();
   const [, setLocation] = useLocation();
 
   const [step, setStep] = useState<Step>("form");
@@ -51,97 +63,7 @@ export default function SignUpCustom() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
   const codeRef = useRef<HTMLInputElement>(null);
-
-  async function handleGoogleSignUp() {
-    if (!signIn) return;
-    await signIn.authenticateWithRedirect({
-      strategy: "oauth_google",
-      redirectUrl: `${window.location.origin}${basePath}/sign-in/sso-callback`,
-      redirectUrlComplete: `${window.location.origin}${basePath}/`,
-    });
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-
-    if (password !== confirmPassword) {
-      setError("Passwords do not match.");
-      return;
-    }
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
-      return;
-    }
-
-    if (!isLoaded) return;
-    setLoading(true);
-    try {
-      await signUp.create({ emailAddress: email, password });
-      await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
-      setStep("verify");
-      setTimeout(() => codeRef.current?.focus(), 100);
-    } catch (err: unknown) {
-      const msg =
-        (err as { errors?: { message: string }[] })?.errors?.[0]?.message ??
-        "Something went wrong. Please try again.";
-      setError(msg);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleVerify(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    if (!isLoaded) return;
-    setLoading(true);
-    try {
-      const result = await signUp.attemptEmailAddressVerification({ code });
-      if (result.status === "complete") {
-        await setActive({ session: result.createdSessionId });
-        fetch("/api/email/send", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ type: "welcome", to: email }),
-        }).catch(() => {});
-        setLocation("/");
-      } else {
-        setError("Verification incomplete. Please try again.");
-      }
-    } catch (err: unknown) {
-      const msg =
-        (err as { errors?: { message: string }[] })?.errors?.[0]?.message ??
-        "Invalid code. Please try again.";
-      setError(msg);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  const inputStyle: React.CSSProperties = {
-    width: "100%",
-    padding: "10px 14px",
-    border: `1.5px solid ${BORDER}`,
-    borderRadius: "0.625rem",
-    background: "#fff",
-    color: FG,
-    fontSize: "0.9375rem",
-    outline: "none",
-    transition: "border-color 0.15s",
-    fontFamily: "'Plus Jakarta Sans', sans-serif",
-  };
-
-  const labelStyle: React.CSSProperties = {
-    display: "block",
-    marginBottom: "6px",
-    fontWeight: "600",
-    fontSize: "0.8125rem",
-    color: FG,
-    fontFamily: "'Plus Jakarta Sans', sans-serif",
-  };
 
   const btnPrimary: React.CSSProperties = {
     width: "100%",
@@ -154,124 +76,112 @@ export default function SignUpCustom() {
     fontSize: "0.9375rem",
     cursor: loading ? "not-allowed" : "pointer",
     opacity: loading ? 0.7 : 1,
-    transition: "opacity 0.15s, background 0.15s",
+    transition: "opacity 0.15s",
     fontFamily: "'Plus Jakarta Sans', sans-serif",
     letterSpacing: "0.01em",
   };
 
-  const btnGoogle: React.CSSProperties = {
-    width: "100%",
-    padding: "10px",
-    background: "#fff",
-    color: FG,
-    border: `1.5px solid ${BORDER}`,
-    borderRadius: "0.75rem",
-    fontWeight: "500",
-    fontSize: "0.9375rem",
-    cursor: "pointer",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "10px",
-    fontFamily: "'Plus Jakarta Sans', sans-serif",
-    transition: "background 0.15s",
-  };
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json() as { status?: string; error?: string };
+      if (!res.ok) {
+        setError(data.error ?? "Registration failed. Please try again.");
+        return;
+      }
+      setStep("verify");
+      setTimeout(() => codeRef.current?.focus(), 100);
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleVerify(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/verify-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, code }),
+      });
+      const data = await res.json() as { token?: string; user?: { id: number; email: string; name: string | null }; error?: string };
+      if (!res.ok || !data.token || !data.user) {
+        setError(data.error ?? "Invalid code. Please try again.");
+        return;
+      }
+      login(data.token, data.user);
+      setLocation("/");
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleResendOtp() {
+    setError("");
+    setLoading(true);
+    try {
+      await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+    } catch {
+      // silent
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
-    <div
-      style={{
-        background: CARD_BG,
-        borderRadius: "1.25rem",
-        width: "440px",
-        maxWidth: "calc(100vw - 32px)",
-        boxShadow: "0 8px 32px rgba(0,0,0,0.10), 0 1.5px 4px rgba(0,0,0,0.04)",
-        border: `1px solid ${BORDER}`,
-        overflow: "hidden",
-        margin: "0 auto",
-      }}
-    >
+    <div style={{ background: CARD_BG, borderRadius: "1.25rem", width: "440px", maxWidth: "calc(100vw - 32px)", boxShadow: "0 8px 32px rgba(0,0,0,0.10), 0 1.5px 4px rgba(0,0,0,0.04)", border: `1px solid ${BORDER}`, overflow: "hidden", margin: "0 auto" }}>
       <div style={{ padding: "32px 36px 28px" }}>
         <div style={{ display: "flex", justifyContent: "center", marginBottom: "20px" }}>
           <a href={basePath || "/"}>
-            <img
-              src={`${window.location.origin}${basePath}/logo.svg`}
-              alt="Engriva"
-              style={{ height: "40px", width: "auto" }}
-            />
+            <img src={`${window.location.origin}${basePath}/logo.svg`} alt="Engriva" style={{ height: "40px", width: "auto" }} />
           </a>
         </div>
 
         {step === "form" ? (
           <>
-            <h1
-              style={{
-                fontFamily: "'Fraunces', serif",
-                fontWeight: 700,
-                fontSize: "1.45rem",
-                color: FG,
-                textAlign: "center",
-                margin: "0 0 4px",
-              }}
-            >
+            <h1 style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "1.45rem", color: FG, textAlign: "center", margin: "0 0 4px" }}>
               Join Engriva
             </h1>
-            <p style={{ textAlign: "center", color: MUTED_FG, fontSize: "0.9rem", marginBottom: "24px" }}>
+            <p style={{ textAlign: "center", color: MUTED_FG, fontSize: "0.9rem", marginBottom: "28px" }}>
               Create your account to get started
             </p>
-
-            <button style={btnGoogle} onClick={handleGoogleSignUp} type="button">
-              <GoogleIcon />
-              Continue with Google
-            </button>
-
-            <div style={{ display: "flex", alignItems: "center", gap: "12px", margin: "20px 0" }}>
-              <div style={{ flex: 1, height: "1px", background: BORDER }} />
-              <span style={{ fontSize: "0.75rem", color: MUTED_FG }}>or</span>
-              <div style={{ flex: 1, height: "1px", background: BORDER }} />
-            </div>
 
             <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
               <div>
                 <label style={labelStyle}>Email address</label>
-                <input
-                  style={inputStyle}
-                  type="email"
-                  autoComplete="email"
-                  placeholder="Enter your email address"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
+                <input style={inputStyle} type="email" autoComplete="email" placeholder="Enter your email address" value={email} onChange={(e) => setEmail(e.target.value)} required />
               </div>
 
               <div>
                 <label style={labelStyle}>Password</label>
                 <div style={{ position: "relative" }}>
-                  <input
-                    style={{ ...inputStyle, paddingRight: "44px" }}
-                    type={showPw ? "text" : "password"}
-                    autoComplete="new-password"
-                    placeholder="Create a password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPw((v) => !v)}
-                    style={{
-                      position: "absolute",
-                      right: "12px",
-                      top: "50%",
-                      transform: "translateY(-50%)",
-                      background: "none",
-                      border: "none",
-                      cursor: "pointer",
-                      color: MUTED_FG,
-                      display: "flex",
-                      padding: "4px",
-                    }}
-                  >
+                  <input style={{ ...inputStyle, paddingRight: "44px" }} type={showPw ? "text" : "password"} autoComplete="new-password" placeholder="Minimum 6 characters" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                  <button type="button" onClick={() => setShowPw((v) => !v)} style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: MUTED_FG, display: "flex", padding: "4px" }}>
                     <EyeIcon open={showPw} />
                   </button>
                 </div>
@@ -281,12 +191,7 @@ export default function SignUpCustom() {
                 <label style={labelStyle}>Confirm Password</label>
                 <div style={{ position: "relative" }}>
                   <input
-                    style={{
-                      ...inputStyle,
-                      paddingRight: "44px",
-                      borderColor:
-                        confirmPassword && confirmPassword !== password ? DANGER : BORDER,
-                    }}
+                    style={{ ...inputStyle, paddingRight: "44px", borderColor: confirmPassword && confirmPassword !== password ? DANGER : BORDER }}
                     type={showConfirm ? "text" : "password"}
                     autoComplete="new-password"
                     placeholder="Re-enter your password"
@@ -294,47 +199,16 @@ export default function SignUpCustom() {
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     required
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirm((v) => !v)}
-                    style={{
-                      position: "absolute",
-                      right: "12px",
-                      top: "50%",
-                      transform: "translateY(-50%)",
-                      background: "none",
-                      border: "none",
-                      cursor: "pointer",
-                      color: MUTED_FG,
-                      display: "flex",
-                      padding: "4px",
-                    }}
-                  >
+                  <button type="button" onClick={() => setShowConfirm((v) => !v)} style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: MUTED_FG, display: "flex", padding: "4px" }}>
                     <EyeIcon open={showConfirm} />
                   </button>
                 </div>
                 {confirmPassword && confirmPassword !== password && (
-                  <p style={{ margin: "4px 0 0", fontSize: "0.8rem", color: DANGER }}>
-                    Passwords do not match
-                  </p>
+                  <p style={{ margin: "4px 0 0", fontSize: "0.8rem", color: DANGER }}>Passwords do not match</p>
                 )}
               </div>
 
-              {error && (
-                <p
-                  style={{
-                    background: "#fff5f5",
-                    border: `1px solid ${DANGER}`,
-                    borderRadius: "0.5rem",
-                    padding: "10px 14px",
-                    color: DANGER,
-                    fontSize: "0.875rem",
-                    margin: 0,
-                  }}
-                >
-                  {error}
-                </p>
-              )}
+              {error && <ErrorBox message={error} />}
 
               <button type="submit" style={btnPrimary} disabled={loading}>
                 {loading ? "Creating account…" : "Create Account →"}
@@ -343,20 +217,11 @@ export default function SignUpCustom() {
           </>
         ) : (
           <>
-            <h1
-              style={{
-                fontFamily: "'Fraunces', serif",
-                fontWeight: 700,
-                fontSize: "1.45rem",
-                color: FG,
-                textAlign: "center",
-                margin: "0 0 4px",
-              }}
-            >
+            <h1 style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "1.45rem", color: FG, textAlign: "center", margin: "0 0 4px" }}>
               Verify your email
             </h1>
-            <p style={{ textAlign: "center", color: MUTED_FG, fontSize: "0.9rem", marginBottom: "24px" }}>
-              We sent a 6-digit code to <strong style={{ color: FG }}>{email}</strong>. Enter it below.
+            <p style={{ textAlign: "center", color: MUTED_FG, fontSize: "0.9rem", marginBottom: "24px", lineHeight: "1.6" }}>
+              We sent a 6-digit code to <strong style={{ color: FG }}>{email}</strong>.<br/>Check your inbox and enter it below.
             </p>
 
             <form onSubmit={handleVerify} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
@@ -364,14 +229,10 @@ export default function SignUpCustom() {
                 <label style={labelStyle}>Verification code</label>
                 <input
                   ref={codeRef}
-                  style={{
-                    ...inputStyle,
-                    letterSpacing: "0.25em",
-                    fontSize: "1.25rem",
-                    textAlign: "center",
-                  }}
+                  style={{ ...inputStyle, letterSpacing: "0.25em", fontSize: "1.25rem", textAlign: "center" }}
                   type="text"
                   autoComplete="one-time-code"
+                  inputMode="numeric"
                   placeholder="000000"
                   maxLength={6}
                   value={code}
@@ -380,56 +241,37 @@ export default function SignUpCustom() {
                 />
               </div>
 
-              {error && (
-                <p
-                  style={{
-                    background: "#fff5f5",
-                    border: `1px solid ${DANGER}`,
-                    borderRadius: "0.5rem",
-                    padding: "10px 14px",
-                    color: DANGER,
-                    fontSize: "0.875rem",
-                    margin: 0,
-                  }}
-                >
-                  {error}
-                </p>
-              )}
+              {error && <ErrorBox message={error} />}
 
               <button type="submit" style={btnPrimary} disabled={loading}>
                 {loading ? "Verifying…" : "Verify Email →"}
               </button>
 
-              <button
-                type="button"
-                style={{ background: "none", border: "none", color: PRIMARY, cursor: "pointer", fontSize: "0.875rem", fontWeight: "500" }}
-                onClick={() => { setStep("form"); setError(""); setCode(""); }}
-              >
-                ← Back
-              </button>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <button type="button" style={{ background: "none", border: "none", color: MUTED_FG, cursor: "pointer", fontSize: "0.875rem" }} onClick={() => { setStep("form"); setError(""); setCode(""); }}>
+                  ← Back
+                </button>
+                <button type="button" style={{ background: "none", border: "none", color: PRIMARY, cursor: "pointer", fontSize: "0.875rem", fontWeight: "500" }} onClick={handleResendOtp} disabled={loading}>
+                  Resend code
+                </button>
+              </div>
             </form>
           </>
         )}
       </div>
 
-      <div
-        style={{
-          borderTop: `1px solid ${BORDER}`,
-          padding: "16px",
-          textAlign: "center",
-          background: "#fafafa",
-        }}
-      >
+      <div style={{ borderTop: `1px solid ${BORDER}`, padding: "16px", textAlign: "center", background: "#fafafa" }}>
         <span style={{ color: MUTED_FG, fontSize: "0.875rem" }}>Already have an account? </span>
-        <a
-          href={`${basePath}/sign-in`}
-          style={{ color: PRIMARY, fontWeight: "600", fontSize: "0.875rem", textDecoration: "none" }}
-        >
-          Sign in
-        </a>
+        <a href={`${basePath}/sign-in`} style={{ color: PRIMARY, fontWeight: "600", fontSize: "0.875rem", textDecoration: "none" }}>Sign in</a>
       </div>
     </div>
   );
 }
 
-const CARD_BG = "#ffffff";
+function ErrorBox({ message }: { message: string }) {
+  return (
+    <p style={{ background: "#fff5f5", border: `1px solid ${DANGER}`, borderRadius: "0.5rem", padding: "10px 14px", color: DANGER, fontSize: "0.875rem", margin: 0 }}>
+      {message}
+    </p>
+  );
+}

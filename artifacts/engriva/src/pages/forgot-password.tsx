@@ -1,5 +1,4 @@
 import { useState, useRef } from "react";
-import { useSignIn } from "@clerk/react/legacy";
 import { useLocation } from "wouter";
 
 const PRIMARY = "hsl(14, 74%, 53%)";
@@ -22,15 +21,6 @@ function EyeIcon({ open }: { open: boolean }) {
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
       <line x1="1" y1="1" x2="23" y2="23" />
-    </svg>
-  );
-}
-
-function MailIcon() {
-  return (
-    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke={PRIMARY} strokeWidth="1.5">
-      <rect x="2" y="4" width="20" height="16" rx="2" />
-      <path d="M2 7l10 7 10-7" />
     </svg>
   );
 }
@@ -75,7 +65,6 @@ const btnPrimaryBase: React.CSSProperties = {
 };
 
 export default function ForgotPassword() {
-  const { isLoaded, signIn, setActive } = useSignIn();
   const [, setLocation] = useLocation();
 
   const [step, setStep] = useState<Step>("email");
@@ -92,20 +81,22 @@ export default function ForgotPassword() {
   async function handleSendCode(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    if (!isLoaded) return;
     setLoading(true);
     try {
-      await signIn.create({
-        strategy: "reset_password_email_code",
-        identifier: email,
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
       });
+      const data = await res.json() as { status?: string; error?: string };
+      if (!res.ok) {
+        setError(data.error ?? "Could not send reset code. Please check your email.");
+        return;
+      }
       setStep("code");
       setTimeout(() => codeRef.current?.focus(), 100);
-    } catch (err: unknown) {
-      const msg =
-        (err as { errors?: { message: string }[] })?.errors?.[0]?.message ??
-        "Could not send reset code. Please check your email.";
-      setError(msg);
+    } catch {
+      setError("Network error. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -118,56 +109,37 @@ export default function ForgotPassword() {
       setError("Passwords do not match.");
       return;
     }
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters.");
       return;
     }
-    if (!isLoaded) return;
     setLoading(true);
     try {
-      const result = await signIn.attemptFirstFactor({
-        strategy: "reset_password_email_code",
-        code,
-        password,
+      const res = await fetch("/api/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, code, password }),
       });
-      if (result.status === "complete") {
-        await setActive({ session: result.createdSessionId });
-        setStep("done");
-        setTimeout(() => setLocation("/"), 2000);
-      } else {
-        setError("Reset incomplete. Please try again.");
+      const data = await res.json() as { success?: boolean; error?: string };
+      if (!res.ok) {
+        setError(data.error ?? "Invalid code or expired. Please try again.");
+        return;
       }
-    } catch (err: unknown) {
-      const msg =
-        (err as { errors?: { message: string }[] })?.errors?.[0]?.message ??
-        "Invalid code or password. Please try again.";
-      setError(msg);
+      setStep("done");
+      setTimeout(() => setLocation("/sign-in"), 2500);
+    } catch {
+      setError("Network error. Please try again.");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div
-      style={{
-        background: CARD_BG,
-        borderRadius: "1.25rem",
-        width: "440px",
-        maxWidth: "calc(100vw - 32px)",
-        boxShadow: "0 8px 32px rgba(0,0,0,0.10), 0 1.5px 4px rgba(0,0,0,0.04)",
-        border: `1px solid ${BORDER}`,
-        overflow: "hidden",
-        margin: "0 auto",
-      }}
-    >
+    <div style={{ background: CARD_BG, borderRadius: "1.25rem", width: "440px", maxWidth: "calc(100vw - 32px)", boxShadow: "0 8px 32px rgba(0,0,0,0.10), 0 1.5px 4px rgba(0,0,0,0.04)", border: `1px solid ${BORDER}`, overflow: "hidden", margin: "0 auto" }}>
       <div style={{ padding: "32px 36px 28px" }}>
         <div style={{ display: "flex", justifyContent: "center", marginBottom: "20px" }}>
           <a href={basePath || "/"}>
-            <img
-              src={`${window.location.origin}${basePath}/logo.svg`}
-              alt="Engriva"
-              style={{ height: "40px", width: "auto" }}
-            />
+            <img src={`${window.location.origin}${basePath}/logo.svg`} alt="Engriva" style={{ height: "40px", width: "auto" }} />
           </a>
         </div>
 
@@ -179,23 +151,12 @@ export default function ForgotPassword() {
             <p style={{ textAlign: "center", color: MUTED_FG, fontSize: "0.9rem", marginBottom: "24px" }}>
               Enter your email and we'll send a reset code.
             </p>
-
             <form onSubmit={handleSendCode} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
               <div>
                 <label style={labelStyle}>Email address</label>
-                <input
-                  style={inputStyle}
-                  type="email"
-                  autoComplete="email"
-                  placeholder="Enter your registered email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
+                <input style={inputStyle} type="email" autoComplete="email" placeholder="Enter your registered email" value={email} onChange={(e) => setEmail(e.target.value)} required />
               </div>
-
               {error && <ErrorBox message={error} />}
-
               <button type="submit" style={{ ...btnPrimaryBase, opacity: loading ? 0.7 : 1, cursor: loading ? "not-allowed" : "pointer" }} disabled={loading}>
                 {loading ? "Sending code…" : "Send Reset Code →"}
               </button>
@@ -206,7 +167,10 @@ export default function ForgotPassword() {
         {step === "code" && (
           <>
             <div style={{ display: "flex", justifyContent: "center", marginBottom: "12px" }}>
-              <MailIcon />
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke={PRIMARY} strokeWidth="1.5">
+                <rect x="2" y="4" width="20" height="16" rx="2" />
+                <path d="M2 7l10 7 10-7" />
+              </svg>
             </div>
             <h1 style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "1.45rem", color: FG, textAlign: "center", margin: "0 0 4px" }}>
               Check your email
@@ -215,7 +179,6 @@ export default function ForgotPassword() {
               We sent a 6-digit code to <strong style={{ color: FG }}>{email}</strong>.<br />
               Enter the code and your new password below.
             </p>
-
             <form onSubmit={handleReset} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
               <div>
                 <label style={labelStyle}>Verification code</label>
@@ -224,6 +187,7 @@ export default function ForgotPassword() {
                   style={{ ...inputStyle, letterSpacing: "0.25em", fontSize: "1.25rem", textAlign: "center" }}
                   type="text"
                   autoComplete="one-time-code"
+                  inputMode="numeric"
                   placeholder="000000"
                   maxLength={6}
                   value={code}
@@ -231,32 +195,18 @@ export default function ForgotPassword() {
                   required
                 />
               </div>
-
               <div>
                 <label style={labelStyle}>New Password</label>
                 <div style={{ position: "relative" }}>
-                  <input
-                    style={{ ...inputStyle, paddingRight: "44px" }}
-                    type={showPw ? "text" : "password"}
-                    autoComplete="new-password"
-                    placeholder="Minimum 8 characters"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
+                  <input style={{ ...inputStyle, paddingRight: "44px" }} type={showPw ? "text" : "password"} autoComplete="new-password" placeholder="Minimum 6 characters" value={password} onChange={(e) => setPassword(e.target.value)} required />
                   <ToggleEye show={showPw} onToggle={() => setShowPw((v) => !v)} />
                 </div>
               </div>
-
               <div>
                 <label style={labelStyle}>Confirm New Password</label>
                 <div style={{ position: "relative" }}>
                   <input
-                    style={{
-                      ...inputStyle,
-                      paddingRight: "44px",
-                      borderColor: confirmPassword && confirmPassword !== password ? DANGER : BORDER,
-                    }}
+                    style={{ ...inputStyle, paddingRight: "44px", borderColor: confirmPassword && confirmPassword !== password ? DANGER : BORDER }}
                     type={showConfirm ? "text" : "password"}
                     autoComplete="new-password"
                     placeholder="Re-enter new password"
@@ -270,18 +220,11 @@ export default function ForgotPassword() {
                   <p style={{ margin: "4px 0 0", fontSize: "0.8rem", color: DANGER }}>Passwords do not match</p>
                 )}
               </div>
-
               {error && <ErrorBox message={error} />}
-
               <button type="submit" style={{ ...btnPrimaryBase, opacity: loading ? 0.7 : 1, cursor: loading ? "not-allowed" : "pointer" }} disabled={loading}>
                 {loading ? "Resetting…" : "Reset Password →"}
               </button>
-
-              <button
-                type="button"
-                style={{ background: "none", border: "none", color: PRIMARY, cursor: "pointer", fontSize: "0.875rem", fontWeight: "500" }}
-                onClick={() => { setStep("email"); setError(""); setCode(""); }}
-              >
+              <button type="button" style={{ background: "none", border: "none", color: PRIMARY, cursor: "pointer", fontSize: "0.875rem", fontWeight: "500" }} onClick={() => { setStep("email"); setError(""); setCode(""); }}>
                 ← Try a different email
               </button>
             </form>
@@ -299,7 +242,7 @@ export default function ForgotPassword() {
               Password Reset!
             </h1>
             <p style={{ color: MUTED_FG, fontSize: "0.9rem", marginBottom: "24px" }}>
-              Your password has been updated. Redirecting you to the home page…
+              Your password has been updated. Redirecting to sign in…
             </p>
           </div>
         )}
@@ -308,9 +251,7 @@ export default function ForgotPassword() {
       {step !== "done" && (
         <div style={{ borderTop: `1px solid ${BORDER}`, padding: "16px", textAlign: "center", background: "#fafafa" }}>
           <span style={{ color: MUTED_FG, fontSize: "0.875rem" }}>Remember your password? </span>
-          <a href={`${basePath}/sign-in`} style={{ color: PRIMARY, fontWeight: "600", fontSize: "0.875rem", textDecoration: "none" }}>
-            Sign in
-          </a>
+          <a href={`${basePath}/sign-in`} style={{ color: PRIMARY, fontWeight: "600", fontSize: "0.875rem", textDecoration: "none" }}>Sign in</a>
         </div>
       )}
     </div>
@@ -327,11 +268,7 @@ function ErrorBox({ message }: { message: string }) {
 
 function ToggleEye({ show, onToggle }: { show: boolean; onToggle: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: MUTED_FG, display: "flex", padding: "4px" }}
-    >
+    <button type="button" onClick={onToggle} style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: MUTED_FG, display: "flex", padding: "4px" }}>
       <EyeIcon open={show} />
     </button>
   );
