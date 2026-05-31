@@ -1,12 +1,14 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { Menu, ShoppingBag, Bell, User, Moon, Sun, X, LogOut } from "lucide-react";
+import { Menu, ShoppingBag, Bell, User, Moon, Sun, X, LogOut, LayoutDashboard } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { useGetCart } from "@workspace/api-client-react";
 import { Badge } from "@/components/ui/badge";
 import { SiFacebook, SiInstagram, SiYoutube, SiWhatsapp } from "react-icons/si";
 import { useAuth } from "@/contexts/auth-context";
+
+const ADMIN_EMAIL = "engrivaofficial@gmail.com";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -41,6 +43,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
     await logout();
     setLocation("/");
   }
+
+  const isAdmin = user?.email === ADMIN_EMAIL;
 
   const displayInitial = user
     ? (user.name?.charAt(0) ?? user.email.charAt(0)).toUpperCase()
@@ -106,6 +110,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       <p className="font-medium text-sm truncate">{user.name ?? "Account"}</p>
                       <p className="text-xs text-muted-foreground truncate">{user.email}</p>
                     </div>
+                    {isAdmin && (
+                      <Link
+                        href="/admin"
+                        onClick={() => setShowUserMenu(false)}
+                        className="w-full flex items-center gap-2 px-4 py-2 text-sm font-medium text-primary hover:bg-secondary transition-colors"
+                      >
+                        <LayoutDashboard className="w-4 h-4" /> Admin Panel
+                      </Link>
+                    )}
                     <button
                       onClick={handleSignOut}
                       className="w-full flex items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-secondary transition-colors"
@@ -172,8 +185,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     <p className="text-xs text-muted-foreground truncate">{user.email}</p>
                   </div>
                 </div>
+                {isAdmin && (
+                  <Link
+                    href="/admin"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="flex items-center gap-2 text-sm font-semibold text-primary hover:opacity-80 transition-opacity"
+                  >
+                    <LayoutDashboard className="w-4 h-4" /> Admin Panel
+                  </Link>
+                )}
                 <button
-                  onClick={() => { setIsMobileMenuOpen(false); handleSignOut(); }}
+                  onClick={() => { setIsMobileMenuOpen(false); void handleSignOut(); }}
                   className="w-full flex items-center gap-2 text-sm text-foreground hover:text-primary transition-colors"
                 >
                   <LogOut className="w-4 h-4" /> Sign Out
