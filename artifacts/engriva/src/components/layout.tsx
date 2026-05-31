@@ -75,6 +75,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   {link.name}
                 </Link>
               ))}
+              {isAdmin && (
+                <Link href="/admin" className="flex items-center gap-1.5 text-sm font-semibold text-primary border border-primary/30 bg-primary/8 hover:bg-primary hover:text-primary-foreground transition-all px-3 py-1.5 rounded-lg">
+                  <LayoutDashboard className="w-3.5 h-3.5" /> Admin
+                </Link>
+              )}
             </nav>
           </div>
 

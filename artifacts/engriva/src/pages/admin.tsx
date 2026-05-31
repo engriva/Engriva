@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Link } from "wouter";
+import { useAuth, getAuthToken } from "@/contexts/auth-context";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -233,9 +234,10 @@ function AdminDashboard({ token, adminEmail, onLogout }: { token: string; adminE
 // ─── Root ─────────────────────────────────────────────────────────────────────
 
 export default function Admin() {
+  useAuth(); // ensures auth context is initialized before auto-login check
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(STORAGE_KEY));
   const [adminEmail, setAdminEmail] = useState<string>("");
-  const [verifying, setVerifying] = useState(!!token);
+  const [verifying, setVerifying] = useState(true);
 
   const handleLogout = useCallback(async () => {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -246,28 +248,61 @@ export default function Admin() {
     setToken(null); setAdminEmail("");
   }, []);
 
+  const doLogin = useCallback((t: string, e: string) => {
+    localStorage.setItem(STORAGE_KEY, t);
+    setToken(t);
+    setAdminEmail(e);
+  }, []);
+
   useEffect(() => {
-    if (!token) { setVerifying(false); return; }
-    fetch(`${API}/admin/verify`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.json() as Promise<{ valid?: boolean; email?: string }>)
-      .then(d => { if (d.valid && d.email) { setAdminEmail(d.email); } else { localStorage.removeItem(STORAGE_KEY); setToken(null); } })
-      .catch(() => { localStorage.removeItem(STORAGE_KEY); setToken(null); })
-      .finally(() => setVerifying(false));
-  }, [token]);
+    const stored = localStorage.getItem(STORAGE_KEY);
+
+    if (stored) {
+      // Verify existing admin session
+      fetch(`${API}/admin/verify`, { headers: { Authorization: `Bearer ${stored}` } })
+        .then(r => r.json() as Promise<{ valid?: boolean; email?: string }>)
+        .then(d => {
+          if (d.valid && d.email) { setAdminEmail(d.email); }
+          else {
+            localStorage.removeItem(STORAGE_KEY);
+            setToken(null);
+            tryAutoLogin();
+          }
+        })
+        .catch(() => { localStorage.removeItem(STORAGE_KEY); setToken(null); tryAutoLogin(); })
+        .finally(() => setVerifying(false));
+      return;
+    }
+
+    tryAutoLogin();
+
+    function tryAutoLogin() {
+      const userToken = getAuthToken();
+      if (!userToken) { setVerifying(false); return; }
+      fetch(`${API}/admin/auth-from-user`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${userToken}` },
+      })
+        .then(r => r.ok ? r.json() as Promise<{ token: string; email: string }> : Promise.reject())
+        .then(d => { doLogin(d.token, d.email); })
+        .catch(() => {})
+        .finally(() => setVerifying(false));
+    }
+  }, [doLogin]);
 
   if (verifying) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center space-y-3">
           <div className="w-10 h-10 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm text-muted-foreground">Verifying session…</p>
+          <p className="text-sm text-muted-foreground">Loading admin panel…</p>
         </div>
       </div>
     );
   }
 
   if (!token || !adminEmail) {
-    return <AdminLogin onLogin={(t, e) => { localStorage.setItem(STORAGE_KEY, t); setToken(t); setAdminEmail(e); }} />;
+    return <AdminLogin onLogin={doLogin} />;
   }
 
   return <AdminDashboard token={token} adminEmail={adminEmail} onLogout={() => void handleLogout()} />;
