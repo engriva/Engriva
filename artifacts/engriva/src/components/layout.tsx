@@ -59,7 +59,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             : "bg-background"
         }`}
       >
-        <div className="container mx-auto px-4 h-20 flex items-center justify-between">
+        <div className="container mx-auto px-4 h-24 flex items-center justify-between">
           <div className="flex items-center">
             <button
               onClick={() => setIsMobileMenuOpen(true)}
@@ -84,7 +84,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
 
           <Link href="/" className="absolute left-1/2 -translate-x-1/2">
-            <img src="/logo-transparent.png" alt="Engriva" className="h-12 w-auto object-contain" />
+            <img src="/logo-transparent.png" alt="Engriva" className="h-24 w-auto object-contain" style={{ filter: "brightness(0.55) sepia(1) saturate(3) hue-rotate(5deg)" }} />
           </Link>
 
           <div className="flex items-center gap-2 sm:gap-4">
@@ -156,7 +156,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="fixed inset-0 z-[60] bg-background/80 backdrop-blur-sm md:hidden">
           <div className="fixed inset-y-0 left-0 w-[280px] bg-card border-r border-border p-6 shadow-xl flex flex-col animate-in slide-in-from-left">
             <div className="flex items-center justify-between mb-8">
-              <img src="/logo-transparent.png" alt="Engriva" className="h-10 w-auto object-contain" />
+              <img src="/logo-transparent.png" alt="Engriva" className="h-14 w-auto object-contain" style={{ filter: "drop-shadow(0 0 1px rgba(0,0,0,0.15))" }} />
               <button
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="p-2 text-foreground hover:text-primary transition-colors"
@@ -230,7 +230,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      <main className="flex-1 pt-20">
+      <main className="flex-1 pt-24">
         {children}
       </main>
 
@@ -238,7 +238,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
             <div className="space-y-4">
-              <img src="/logo-transparent.png" alt="Engriva" className="h-10 w-auto object-contain" />
+              <img src="/logo-transparent.png" alt="Engriva" className="h-14 w-auto object-contain" style={{ filter: "drop-shadow(0 0 1px rgba(0,0,0,0.15))" }} />
               <p className="text-muted-foreground leading-relaxed text-sm">
                 At Engriva, we focus on delivering quality products with excellent customer experience, secure service, and affordable pricing to help customers get the best value.
               </p>
