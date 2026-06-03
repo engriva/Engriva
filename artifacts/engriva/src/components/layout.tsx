@@ -11,7 +11,6 @@ import { useAuth } from "@/contexts/auth-context";
 const ADMIN_EMAIL = "engrivaofficial@gmail.com";
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const { theme, setTheme } = useTheme();
@@ -20,14 +19,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
   
   const { data: cartItems } = useGetCart();
   const cartCount = cartItems?.reduce((acc, item) => acc + item.quantity, 0) || 0;
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
-    };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
   const navLinks = [
     { name: "Home", href: "/" },
@@ -52,13 +43,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-          isScrolled
-            ? "bg-background/80 backdrop-blur-md shadow-sm"
-            : "bg-background"
-        }`}
-      >
+      <header className="w-full z-50 bg-background border-b border-border">
         <div className="container mx-auto px-4 h-24 flex items-center justify-between">
           <div className="flex items-center">
             <button
@@ -230,7 +215,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      <main className="flex-1 pt-24">
+      <main className="flex-1">
         {children}
       </main>
 
