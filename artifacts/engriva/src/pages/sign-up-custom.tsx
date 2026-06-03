@@ -180,7 +180,7 @@ export default function SignUpCustom() {
       <div style={{ padding: "32px 36px 28px" }}>
         <div style={{ display: "flex", justifyContent: "center", marginBottom: "20px" }}>
           <a href={basePath || "/"}>
-            <img src={`${window.location.origin}${basePath}/logo.svg`} alt="Engriva" style={{ height: "40px", width: "auto" }} />
+            <img src={`${basePath}/logo-transparent.png`} alt="Engriva" style={{ height: "52px", width: "auto", objectFit: "contain" }} />
           </a>
         </div>
 

@@ -83,8 +83,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
 
-          <Link href="/" className="absolute left-1/2 -translate-x-1/2 font-serif text-3xl font-bold tracking-tight text-primary">
-            Engriva
+          <Link href="/" className="absolute left-1/2 -translate-x-1/2">
+            <img src="/logo-transparent.png" alt="Engriva" className="h-12 w-auto object-contain" />
           </Link>
 
           <div className="flex items-center gap-2 sm:gap-4">
@@ -156,7 +156,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="fixed inset-0 z-[60] bg-background/80 backdrop-blur-sm md:hidden">
           <div className="fixed inset-y-0 left-0 w-[280px] bg-card border-r border-border p-6 shadow-xl flex flex-col animate-in slide-in-from-left">
             <div className="flex items-center justify-between mb-8">
-              <span className="font-serif text-2xl font-bold text-primary">Engriva</span>
+              <img src="/logo-transparent.png" alt="Engriva" className="h-10 w-auto object-contain" />
               <button
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="p-2 text-foreground hover:text-primary transition-colors"
@@ -238,7 +238,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
             <div className="space-y-4">
-              <h3 className="font-serif text-2xl font-bold text-primary">Engriva</h3>
+              <img src="/logo-transparent.png" alt="Engriva" className="h-10 w-auto object-contain" />
               <p className="text-muted-foreground leading-relaxed text-sm">
                 At Engriva, we focus on delivering quality products with excellent customer experience, secure service, and affordable pricing to help customers get the best value.
               </p>
